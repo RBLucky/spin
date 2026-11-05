@@ -1,0 +1,65 @@
+{
+  "assets": [
+    {
+      "id": "idle",
+      "source": "assets-source/audio/bmw-320-1988.mp3",
+      "author": "ninebilly",
+      "license": "CC0-1.0",
+      "url": "https://freesound.org/people/ninebilly/sounds/173005/",
+      "start": 2.8,
+      "duration": 1.8,
+      "baseRpm": 760,
+      "rms": 0.16,
+      "filters": "highpass=f=25,lowpass=f=4500",
+      "gain": 5.157228193827197,
+      "path": "assets/audio/idle.wav",
+      "bytes": 158804,
+      "sha256": "56500b8cc4d2bd1f22e275ba4edaade38b7a5f28dedac7d041537a6702ba59c1"
+    },
+    {
+      "id": "mid",
+      "source": "assets-source/audio/bmw-320-1988.mp3",
+      "author": "ninebilly",
+      "license": "CC0-1.0",
+      "url": "https://freesound.org/people/ninebilly/sounds/173005/",
+      "start": 8.5,
+      "duration": 1.1,
+      "baseRpm": 2350,
+      "rms": 0.2,
+      "filters": "highpass=f=40,lowpass=f=6500",
+      "gain": 1.3486068802324631,
+      "path": "assets/audio/mid.wav",
+      "bytes": 97064,
+      "sha256": "c979b9be1abd6aed3d3624c23685a7183a0c86cd82ae6c14f4a56a88d29047a4"
+    },
+    {
+      "id": "engine",
+      "source": "assets-source/audio/bmw-320-1988.mp3",
+      "author": "ninebilly",
+      "license": "CC0-1.0",
+      "url": "https://freesound.org/people/ninebilly/sounds/173005/",
+      "start": 18.4,
+      "duration": 1.15,
+      "baseRpm": 3250,
+      "rms": 0.22,
+      "filters": "highpass=f=45,lowpass=f=7000",
+      "gain": 0.6463950992776514,
+      "path": "assets/audio/engine.wav",
+      "bytes": 101474,
+      "sha256": "c32f158ca68e888ebff452902c1ea97a2a6a427d5d46c6485fbe8e65941496f5"
+    },
+    {
+      "id": "tyres",
+      "source": "assets-source/audio/tyres.wav",
+      "author": "audible-edge (Tom Haigh), loop edit by qubodup",
+      "license": "CC-BY-3.0",
+      "url": "https://opengameart.org/content/car-tire-squeal-skid-loop",
+      "rms": 0.18,
+      "filters": "highpass=f=300,lowpass=f=5200,equalizer=f=2800:t=q:w=1:g=-4",
+      "gain": 0.9901433139031504,
+      "path": "assets/audio/tyres.wav",
+      "bytes": 264644,
+      "sha256": "73ca67c8f3c57b66ea9b3f948de1ed09ab48edb5c475818df9d999cc6cb7772d"
+    }
+  ]
+}

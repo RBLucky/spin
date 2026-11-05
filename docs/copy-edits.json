@@ -1,0 +1,308 @@
+
+[
+  {
+    "path": "src/main.ts",
+    "oldString": "<h1>SPIN<span>MADE IN THE PIT</span></h1>",
+    "newString": "<h1>SPIN<span>BIG NOISE. SMALL CHANGE.</span></h1>"
+  },
+  {
+    "path": "src/main.ts",
+    "oldString": "<button id=\"story-open\">IMALI / FOLLOW THE MONEY ↗</button>",
+    "newString": "<button id=\"story-open\">FOLLOW THE MONEY ↗</button>"
+  },
+  {
+    "path": "src/main.ts",
+    "oldString": "<span>NO FINISH LINE.<br>JUST A GOOD SHOW.</span>",
+    "newString": "<span>PETROL ISN'T CHEAP.<br>APPLAUSE IS FREE.</span>"
+  },
+  {
+    "path": "src/main.ts",
+    "oldString": "aria-label=\"Your position in the pit\"",
+    "newString": "aria-label=\"Your position in the arena\""
+  },
+  {
+    "path": "src/main.ts",
+    "oldString": "<button id=\"cooked-home\" class=\"dialog-secondary\">BACK TO THE YARD</button>",
+    "newString": "<button id=\"cooked-home\" class=\"dialog-secondary\">BACK TO MENU</button>"
+  },
+  {
+    "path": "src/main.ts",
+    "oldString": "<span class=\"eyebrow\">PIT SCHOOL / 01</span>",
+    "newString": "<span class=\"eyebrow\">SPIN SCHOOL / 01</span>"
+  },
+  {
+    "path": "src/main.ts",
+    "oldString": "Pit Coach gives live tips.",
+    "newString": "Spin Coach gives live tips."
+  },
+  {
+    "path": "src/main.ts",
+    "oldString": "<h2 id=\"story-title\">IMALI.<br>FOLLOW THE MONEY.</h2>",
+    "newString": "<h2 id=\"story-title\">FOLLOW<br>THE MONEY.</h2>"
+  },
+  {
+    "path": "src/main.ts",
+    "oldString": "First you need money to spin. Then everyone wants a piece of the spin.",
+    "newString": "Petrol. Prepaid. Tyres. Three debit orders in a trench coat. You want room to breathe. MadBull would like to sponsor the air."
+  },
+  {
+    "path": "src/main.ts",
+    "oldString": "They sell purée. They own the conversation. The galaxy's best marketers have arrived in spinning with a giant jar, a hospitality deck and a controlling interest.",
+    "newString": "The galaxy's leading marketers sell baby food. Product development has a blender. Marketing has a space programme. They call spinning a growth opportunity. Your tyres call it Sunday."
+  },
+  {
+    "path": "src/main.ts",
+    "oldString": "MadBull moves like a market whale: one sponsorship deal can lift the whole circuit. One withdrawal can leave everyone stranded. Small mouths. Big moves.",
+    "newString": "Whale-sized money. One deal funds the circuit; one withdrawal leaves everyone looking for petrol money. The press release calls this community investment. Small mouths. Big margins."
+  },
+  {
+    "path": "src/main.ts",
+    "oldString": "<div class=\"tip\"><strong>BILLS &amp; SMOKE</strong><p>Burn rubber. Owe everyone. A fictional sponsor-soaked showground with tighter outside lines and enough branding to count as a food group.</p></div>",
+    "newString": "<div class=\"tip\"><strong>BILL$ N SMOKE</strong><p>Big show. Small print. MadBull brought baby food and a hospitality budget larger than your bond. Your tyres are now a marketing expense.</p></div>"
+  },
+  {
+    "path": "src/main.ts",
+    "oldString": "CREATOR'S OFFICIAL SOUNDTRACK SELECTION<b>${STORY.soundtrack.title}</b>${STORY.soundtrack.artists}",
+    "newString": "SOUNDTRACK SELECTION<b>${STORY.soundtrack.title}</b>${STORY.soundtrack.artists}"
+  },
+  {
+    "path": "src/main.ts",
+    "oldString": "Music reference only in this build. The recording is not bundled or playing.",
+    "newString": "Creative selection only. This build does not include or play the recording."
+  },
+  {
+    "path": "src/main.ts",
+    "oldString": "Money is the eventual story's main theme. Career cash, contracts and missions are planned; current street cred belongs to each run.",
+    "newString": "Money is the story theme. Career cash, contracts and missions are proposals, not playable features. Score and street cred belong to this run."
+  },
+  {
+    "path": "src/main.ts",
+    "oldString": "<span class=\"eyebrow\">SET IT YOUR WAY</span><h2>PIT SETUP.</h2>",
+    "newString": "<span class=\"eyebrow\">SET IT YOUR WAY</span><h2>SETTINGS.</h2>"
+  },
+  {
+    "path": "src/main.ts",
+    "oldString": "<button class=\"primary\" data-close><span>BACK TO THE PIT</span>${arrow}</button>",
+    "newString": "<button class=\"primary\" data-close><span>DONE</span>${arrow}</button>"
+  },
+  {
+    "path": "src/main.ts",
+    "oldString": "<span class=\"eyebrow\">TAKE A BREATHER</span><h2>PIT STOP.</h2>",
+    "newString": "<span class=\"eyebrow\">TAKE A BREATHER</span><h2>PAUSED.</h2>"
+  },
+  {
+    "path": "src/main.ts",
+    "oldString": "<p>The clock is paused. Your tyres can wait.</p>",
+    "newString": "<p>The clock is paused. The debit orders are not.</p>"
+  },
+  {
+    "path": "src/main.ts",
+    "oldString": "<button id=\"resume\" class=\"primary\"><span>BACK TO IT</span>${arrow}</button>",
+    "newString": "<button id=\"resume\" class=\"primary\"><span>RESUME RUN</span>${arrow}</button>"
+  },
+  {
+    "path": "src/main.ts",
+    "oldString": "<button id=\"quit\" class=\"dialog-secondary\">RETURN TO YARD</button>",
+    "newString": "<button id=\"quit\" class=\"dialog-secondary\">BACK TO MENU</button>"
+  },
+  {
+    "path": "src/main.ts",
+    "oldString": "<h2 id=\"result-title\">YOU LEFT<br>YOUR MARK.</h2>",
+    "newString": "<h2 id=\"result-title\">YOU MADE<br>SOME NOISE.</h2>"
+  },
+  {
+    "path": "src/main.ts",
+    "oldString": "<p id=\"result-advice\">Keep the circle clean. Make the next one louder.</p>",
+    "newString": "<p id=\"result-advice\">Big noise. Small change. Keep the next circle clean.</p>"
+  },
+  {
+    "path": "src/main.ts",
+    "oldString": "<button id=\"results-home\" class=\"dialog-secondary\">BACK TO THE YARD</button>",
+    "newString": "<button id=\"results-home\" class=\"dialog-secondary\">BACK TO MENU</button>"
+  },
+  {
+    "path": "src/main.ts",
+    "oldString": "<strong>The pit couldn't load.</strong>",
+    "newString": "<strong>The game could not load.</strong>"
+  },
+  {
+    "path": "src/main.ts",
+    "oldString": "'YOU LOST YOUR GRIP. THE PIT TAKES EVERYTHING.'",
+    "newString": "'YOU FELL FROM THE CAR. RUN FORFEITED.'"
+  },
+  {
+    "path": "src/main.ts",
+    "oldString": "'You left the seat and banked the show. That is your signature.'",
+    "newString": "'Stunt bonus banked. The neighbours will be discussing this.'"
+  },
+  {
+    "path": "src/main.ts",
+    "oldString": "'Tyres gone. Crowd won. That is how you close a session.'",
+    "newString": "'Tyres finished. Crowd impressed. Budget committee unavailable.'"
+  },
+  {
+    "path": "src/main.ts",
+    "oldString": "'Graphics context lost. Reload to return to the yard.'",
+    "newString": "'Graphics context lost. Reload to restart the game.'"
+  },
+  {
+    "path": "src/driving-hud.ts",
+    "oldString": "<span class=\"feedback-kicker\">PIT COACH</span>",
+    "newString": "<span class=\"feedback-kicker\">SPIN COACH</span>"
+  },
+  {
+    "path": "src/friend-challenge.ts",
+    "oldString": "'STOP NEAR THE MIDDLE OF THE PIT'",
+    "newString": "'STOP NEAR THE CENTRE OF THE ARENA'"
+  },
+  {
+    "path": "src/lesson.ts",
+    "oldString": "['YOU’RE SPINNING', 'Keep practising. Ease the steering for a wider circle; brake to recover at a wall.']",
+    "newString": "['YOU’RE SPINNING', 'The neighbours have noticed. Ease the steering for a wider circle; brake to recover at a wall.']"
+  },
+  {
+    "path": "src/feedback.ts",
+    "oldString": "{ title: 'HOLD YOUR LINE', text: 'Keep the circle clean to charge your perch and build crowd hype.' }",
+    "newString": "{ title: 'HOLD YOUR LINE', text: 'Keep a clean circle to charge your perch and build crowd hype. Give the neighbours something to discuss.' }"
+  },
+  {
+    "path": "src/physics.ts",
+    "oldString": "event: 'MAKE SOME NOISE', eventTime: 2,",
+    "newString": "event: 'BIG NOISE. SMALL CHANGE.', eventTime: 2,"
+  },
+  {
+    "path": "src/venue-scene.ts",
+    "oldString": "root.name='Bills & Smoke / MadBull showground';",
+    "newString": "root.name='Bill$ N Smoke / MadBull showground';"
+  },
+  {
+    "path": "src/venue-scene.ts",
+    "oldString": "'SMALL MOUTHS. BIG MOVES.'",
+    "newString": "'SMALL MOUTHS. BIG MARGINS.'"
+  },
+  {
+    "path": "src/venue-scene.ts",
+    "oldString": "sign(stand,'BILLS & SMOKE','BURN RUBBER. OWE EVERYONE.',",
+    "newString": "sign(stand,'BILL$ N SMOKE','BIG SHOW. SMALL PRINT.',"
+  },
+  {
+    "path": "src/venue-scene.ts",
+    "oldString": "'THE GALAXY IS OUR TARGET MARKET.'",
+    "newString": "'GALAXY LEADER. LOCALLY INVOICED.'"
+  },
+  {
+    "path": "src/venue-scene.ts",
+    "oldString": "'HOSPITALITY / MINORITY ACCESS'",
+    "newString": "'HOSPITALITY / INHERITED ACCESS'"
+  },
+  {
+    "path": "src/venue-scene.ts",
+    "oldString": "sign(gate,'BILLS & SMOKE','YOUR MONEY. OUR MOMENT.',",
+    "newString": "sign(gate,'BILL$ N SMOKE','YOUR WEEKEND. OUR WRITE-OFF.',"
+  },
+  {
+    "path": "src/venue-scene.ts",
+    "oldString": "'EXPOSURE IS NOT LEGAL TENDER'",
+    "newString": "'EXPOSURE CANNOT BUY PREPAID.'"
+  },
+  {
+    "path": "src/venue-scene.ts",
+    "oldString": "'PURÉE FOR THE PEOPLE'",
+    "newString": "'PEAS. CARROTS. MARKET SHARE.'"
+  },
+  {
+    "path": "src/venue-scene.ts",
+    "oldString": "'CASH OUT. CASH ONLY.'",
+    "newString": "'CASH ONLY. PROGRESS CAN WAIT.'"
+  },
+  {
+    "path": "src/venue-scene.ts",
+    "oldString": "'WE FEED THE MARKET.'",
+    "newString": "'WE OWN THE FOOD CHAIN.'"
+  },
+  {
+    "path": "src/venue-scene.ts",
+    "oldString": "'EARLY-STAGE INVESTMENT'",
+    "newString": "'FIRST WORDS. FINE PRINT.'"
+  },
+  {
+    "path": "README.md",
+    "oldString": "# SPIN — Made in the pit",
+    "newString": "# SPIN — Big noise. Small change."
+  },
+  {
+    "path": "README.md",
+    "oldString": "choose The Yard or the MadBull-sponsored Bills & Smoke showground",
+    "newString": "choose The Yard or the MadBull-sponsored Bill$ N Smoke showground"
+  },
+  {
+    "path": "README.md",
+    "oldString": "- **The Yard:** the original independent neighbourhood pit.",
+    "newString": "- **The Yard:** “Big noise. Small change.” The independent neighbourhood venue. Advice comes standard."
+  },
+  {
+    "path": "README.md",
+    "oldString": "- **Bills & Smoke:** “Burn rubber. Owe everyone.”",
+    "newString": "- **Bill$ N Smoke:** “Big show. Small print.”"
+  },
+  {
+    "path": "README.md",
+    "oldString": "Bills & Smoke is constructed once",
+    "newString": "Bill$ N Smoke is constructed once"
+  },
+  {
+    "path": "README.md",
+    "oldString": "Open **IMALI / FOLLOW THE MONEY** in the menu for the dossier.",
+    "newString": "Open **FOLLOW THE MONEY** in the menu for the dossier."
+  },
+  {
+    "path": "README.md",
+    "oldString": "sweeps against the pit boundary and registered solid props.",
+    "newString": "sweeps against the arena boundary and registered solid props."
+  },
+  {
+    "path": "README.md",
+    "oldString": "location definitions, Bills & Smoke scenery, MadBull signs and venue selection.",
+    "newString": "location definitions, Bill$ N Smoke scenery, MadBull signs and venue selection."
+  },
+  {
+    "path": "docs/DESIGN.md",
+    "oldString": "Working subtitle: **Made in the pit.**",
+    "newString": "Working subtitle: **Big noise. Small change.**"
+  },
+  {
+    "path": "docs/DESIGN.md",
+    "oldString": "**Bills & Smoke** (“Burn rubber. Owe everyone.”)",
+    "newString": "**Bill$ N Smoke** (“Big show. Small print.”)"
+  },
+  {
+    "path": "docs/DESIGN.md",
+    "oldString": "Validate terminology, pit rituals, event structure, car details, sound",
+    "newString": "Validate terminology, event rituals, event structure, car details, sound"
+  },
+  {
+    "path": "docs/DESIGN.md",
+    "oldString": "device-aware Pit Coach,",
+    "newString": "device-aware Spin Coach,"
+  },
+  {
+    "path": "docs/DESIGN.md",
+    "oldString": "Progression, car builds, multiple pits, challenges, leaderboards and sharing.",
+    "newString": "Progression, car builds, multiple venues, challenges, leaderboards and sharing."
+  },
+  {
+    "path": "docs/DESIGN.md",
+    "oldString": "1. Enter the pit; attempt a doughnut without opening help, then with help.",
+    "newString": "1. Enter the arena; attempt a doughnut without opening help, then with help."
+  },
+  {
+    "path": "index.html",
+    "oldString": "<title>SPIN — Made in the pit.</title>",
+    "newString": "<title>SPIN — Big noise. Small change.</title>"
+  },
+  {
+    "path": "index.html",
+    "oldString": "SPIN — a South African car-spinning game. Five cars, two venues. Make the crowd remember.",
+    "newString": "SPIN — a South African car-spinning game. Five cars, two venues. Big noise. Small change."
+  }
+]

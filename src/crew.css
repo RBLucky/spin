@@ -1,0 +1,40 @@
+.routine-label{display:block;font-size:8px;color:var(--muted);margin:7px 0}
+#routine-select{pointer-events:auto;width:100%;font:23px var(--display);background:#10131b;color:var(--paper);border:1px solid var(--line);padding:5px}
+#routine-select:focus-visible{outline:2px solid var(--blue)}
+#friend-panel{position:absolute;left:0;top:220px;width:215px;background:#090a0cde;border-left:2px solid #aace95;padding:12px}
+#friend-panel>strong{display:block;font:25px var(--display)}
+#friend-value{font-size:9px;color:#c0dba8}
+#friend-panel p{font-size:10px;line-height:1.4;margin:8px 0}
+#friend-action{display:flex;align-items:center;gap:8px;width:100%;min-height:38px;padding:7px;background:#1d2920;border:1px solid #aace95;font-size:10px}
+#friend-action:disabled{cursor:default}
+#friend-panel.active{border-color:var(--blue)}
+#friend-panel.contact{border-color:#ff9393}
+.crew-summary{display:flex;flex-wrap:wrap;gap:12px 24px;padding:12px 0;border-bottom:1px solid var(--line);font-size:9px}
+.crew-summary strong{display:block;font:24px var(--display);color:#c0dba8}
+@media(max-width:700px){
+ #friend-panel{top:180px;width:145px;padding:8px}
+ #friend-panel>strong{font-size:21px}
+ #friend-panel p{font-size:9px}
+ #friend-action{font-size:9px}
+ #routine-select{font-size:19px}
+}
+@media(max-height:620px) and (min-width:701px){
+ #friend-panel{top:185px;width:200px;padding:8px}
+ #friend-panel p{font-size:9px;margin:4px 0}
+}
+@media(max-width:700px) and (min-height:501px){
+ #trick{top:365px;font-size:19px}
+}
+@media(max-height:500px){
+ #friend-panel{top:60px;width:180px;padding:6px}
+ #friend-panel p,#friend-panel .eyebrow,.perch-panel p,.routine-label,.perch-heading{display:none}
+ #friend-panel>strong{font-size:20px}
+ .perch-panel{width:180px;padding:6px}
+ #routine-select{font-size:20px;padding:2px}
+ #friend-action,#perch-action{min-height:30px;padding:4px;font-size:9px}
+ #trick{top:60px;max-width:calc(100% - 380px);font-size:18px}
+}
+@media(max-width:380px){
+ #friend-panel,.perch-panel{width:140px}
+ #routine-select{font-size:18px}
+}

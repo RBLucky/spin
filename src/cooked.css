@@ -1,0 +1,18 @@
+#cooked-dialog{position:fixed;inset:0;width:100vw;max-width:none;height:100svh;max-height:none;margin:0;border:0;padding:24px;background:transparent;color:#f4f4f0;overflow:auto}
+#cooked-dialog[open]{display:grid;place-items:center}
+#cooked-dialog::backdrop{background:radial-gradient(ellipse,#160c1038,#09090de0);backdrop-filter:grayscale(1) contrast(1.15);animation:cooked-darken 1.4s ease both}
+.cooked-content{position:relative;z-index:1;width:min(640px,100%);text-align:center;padding:20px 0}
+#cooked-title{font:clamp(80px,17vw,180px)/.9 var(--display);letter-spacing:.045em;color:#f07670;margin:18px 0;text-shadow:4px 4px #561d2f;animation:cooked-stamp .8s cubic-bezier(.16,1,.3,1) both}
+.cooked-slice{position:absolute;left:0;right:0;top:30%;height:34%;background:#08080cc9;border-block:1px solid #f0767040;transform:skewY(-3deg);animation:cooked-band .65s ease-out both;pointer-events:none}
+#cooked-reason{font-size:12px;letter-spacing:.12em;line-height:1.7}
+.cooked-loss{display:flex;justify-content:center;gap:60px;margin:30px 0 12px;font-size:10px;color:#d5c6c9}
+.cooked-loss strong{display:block;color:#f07670;font:38px var(--display)}
+.cooked-zero{font-size:10px;color:#c0b6bc;letter-spacing:.08em}
+.cooked-actions{display:grid;gap:10px;max-width:360px;margin:30px auto 0}
+.is-cooked #hud,.is-cooked .topbar{visibility:hidden}
+@keyframes cooked-stamp{from{opacity:0;transform:scale(1.6) rotate(-5deg);filter:blur(7px)}to{opacity:1;transform:scale(1) rotate(-2deg);filter:blur(0)}}
+@keyframes cooked-band{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@keyframes cooked-darken{from{background-color:transparent}to{background-color:#08080b60}}
+.reduced-motion #cooked-dialog *,.reduced-motion #cooked-dialog::backdrop{animation:none!important}
+@media(prefers-reduced-motion:reduce){#cooked-dialog *,#cooked-dialog::backdrop{animation:none!important}}
+@media(max-height:500px){#cooked-title{font-size:86px;margin:8px}.cooked-content{padding:0}.cooked-loss{margin:12px}.cooked-actions{margin:14px auto 0}.cooked-content>.eyebrow{display:none}#cooked-dialog{padding:12px}}

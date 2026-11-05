@@ -1,0 +1,50 @@
+
+/* Launch controls stay in normal flow: short windows can scroll instead of clipping Play. */
+body:not(.in-game) #app { height: 100svh; min-height: 0; }
+#menu { z-index: 2; overflow-y: auto; padding: 28px 6% 20px; display: grid;
+  grid-template-columns: minmax(280px, 380px) 1fr; grid-template-rows: 1fr auto; gap: 28px 5%; }
+#menu .intro { position: relative; top: auto; left: auto; width: 100%; max-width: none; align-self: center; }
+#menu h1 { font-size: clamp(64px, 6vw, 100px); margin: 12px 0 16px; }
+#menu .intro-copy { margin-bottom: 16px; }
+#menu .mode-switch, #menu .intro > .primary, #menu .secondary-actions {
+  position: static; width: 100%; }
+#menu .primary { min-height: 54px; }
+#menu .car-caption { position: static; align-self: end; justify-self: end; margin: 0 0 20px; }
+#menu .menu-footer { position: static; grid-column: 1 / -1; min-height: 55px; height: auto; padding: 14px 0; }
+#menu .best-line { margin-top: 16px; }
+#menu .secondary-actions { margin-top: 14px; gap: 22px; flex-wrap: wrap; }
+#menu .mode { font-size: 11px; }
+.launch-status { min-height: 2.8em; margin: 10px 0 0; font-size: 12px; line-height: 1.4; color: #d5dacf; }
+.launch-status[data-state="error"] { color: #ffb38e; }
+.launch-key { margin: 8px 0 0; font-size: 11px; color: #c6cfc2; }
+.quick-controls { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 12px; font-size: 11px; color: #ced5c7; }
+.quick-controls span { white-space: nowrap; }
+#learn { display: block; width: 100%; margin-top: 10px; padding: 12px; background: #233b32;
+  border: 1px solid #90a68f; font-size: 12px; font-weight: 600; }
+#learn:hover { background: #345443; }
+#lesson { position: absolute; z-index: 4; left: 50%; top: 29%; transform: translateX(-50%);
+  width: min(410px, 85vw); background: rgba(15, 29, 25, .94); border: 1px solid #8da68d;
+  padding: 16px 20px; text-align: center; pointer-events: none; }
+#lesson strong { display: block; font: 700 27px var(--display); color: #ffaf78; }
+#lesson p { font-size: 13px; line-height: 1.5; margin: 8px 0; }
+#lesson small { color: #b9cab6; }
+#lesson button { pointer-events: auto; background: none; border: 0; color: #c4d4bd; text-decoration: underline; padding: 10px; }
+#error { position: fixed; bottom: max(16px, env(safe-area-inset-bottom)); max-height: 45svh; overflow: auto; }
+@media (max-width: 760px) {
+  #menu { top: 72px; padding: 18px 7%; grid-template-columns: 1fr; gap: 20px; }
+  #menu .intro { align-self: start; }
+  #menu h1 { font-size: 64px; }
+  #menu .intro-copy { font-size: 13px; }
+  #menu .car-caption { justify-self: start; text-align: left; padding: 18px; background: rgba(12,24,22,.65); }
+  #menu .caption-line, #menu .paint-row { justify-content: flex-start; }
+  #menu .menu-footer { grid-column: 1; }
+  #menu-shade { background: linear-gradient(90deg,rgba(14,21,24,.94),rgba(14,21,24,.55)); }
+  #lesson { top: 35%; padding: 10px 14px; }
+}
+@media (max-height: 650px) and (min-width: 761px) {
+  #menu { top: 58px; padding-top: 14px; gap: 14px 5%; }
+  body:not(.in-game) .topbar { height: 58px; }
+  #menu h1 { font-size: 55px; }
+  #menu .intro .eyebrow, #menu .best-line, #menu .menu-footer { display: none; }
+  #menu .intro-copy { font-size: 12px; }
+}

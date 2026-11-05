@@ -1,0 +1,37 @@
+.venue-picker{width:min(390px,100%);flex-shrink:0;margin:0 auto 15px;text-align:center}
+.venue-picker label{display:block;font-size:8px;letter-spacing:.14em;color:var(--muted);margin-bottom:5px}
+#venue-select{width:100%;padding:6px 10px;background:#15151b;color:var(--paper);border:1px solid var(--blue);font:25px var(--display);cursor:pointer}
+#venue-select:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+#venue-select:disabled{opacity:.5;cursor:wait}
+#venue-description{font-size:10px;line-height:1.45;color:var(--muted);margin:8px 0;min-height:2.9em}
+#venue-sponsor{display:block;font-size:8px;letter-spacing:.03em;color:var(--blue)}
+#story-open{background:none;border:0;border-bottom:1px solid #ffffff40;font-size:9px;padding:7px 0;margin-top:4px}
+#story-open:hover{color:var(--blue)}
+#story-dialog{width:min(690px,calc(100% - 32px));border-color:#d6ef78;box-shadow:8px 8px #37243d}
+#story-dialog h2{color:#d6ef78;font-size:64px}
+#story-dialog .story-lead{font-size:16px;color:var(--paper)}
+.story-brand{padding:18px;border-left:3px solid #d6ef78;background:#37243d;margin:20px 0}
+.story-brand strong{font:40px/1 var(--display);color:#d6ef78}
+.story-brand p{margin-bottom:0}
+.story-track{border-top:1px solid var(--line);padding:14px 0;color:var(--muted);font-size:10px}
+.story-track b{display:block;font:28px var(--display);color:var(--paper)}
+.timer-block>#run-status{display:block;max-width:180px;white-space:nowrap;color:var(--blue);margin-top:3px}
+body[data-venue="bills-smoke"]{--blue:#d6ef78}
+@media(min-width:1051px) and (min-height:760px){
+  .venue-picker{position:absolute;left:28px;top:95px;width:245px;text-align:left}
+  #venue-select{font-size:23px}
+}
+@media(max-height:760px),(max-width:1050px){
+  #menu-panel{justify-content:flex-start}
+  .venue-picker{margin-bottom:10px}
+  #venue-description{min-height:0;font-size:9px;margin:5px 0}
+  .menu-overline{margin-bottom:10px}
+  .menu-item{font-size:clamp(27px,4.7svh,43px)}
+}
+@media(max-width:700px){
+  .venue-picker{width:min(320px,100%)}
+  #venue-select{font-size:23px}
+  #venue-description{font-size:9px}
+  .timer-block>#run-status{font-size:7px;max-width:130px}
+  #story-dialog h2{font-size:48px}
+}

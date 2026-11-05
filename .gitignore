@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.DS_Store
+*.log
+# Large source art and offline review renders; ship only optimized public assets.
+assets-source/

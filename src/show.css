@@ -1,0 +1,16 @@
+#routine-toast {
+  position:absolute;left:50%;top:27%;transform:translateX(-50%);z-index:12;
+  width:max-content;max-width:90%;padding:15px 22px;text-align:center;
+  background:#17291feb;border:1px solid #ebbe72;color:#fff2d6;
+  font:600 16px/1.4 var(--display);letter-spacing:1px;pointer-events:none;
+}
+#routine-toast[hidden] { display:none; }
+#show-qualities {
+  position:absolute;left:50%;bottom:132px;transform:translateX(-50%);
+  width:max-content;max-width:80%;text-align:center;font-size:9px;line-height:1.6;
+  letter-spacing:.6px;color:#eadbc2;text-shadow:0 1px 3px #000;pointer-events:none;
+}
+@media(max-width:760px) {
+  #routine-toast { top:20%;font-size:12px;padding:11px 14px; }
+  #show-qualities { bottom:160px;font-size:7px;max-width:65%; }
+}
