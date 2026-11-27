@@ -1,0 +1,62 @@
+
+Performing a donut is a controlled grip asymmetry between the two axles: the front tires retain enough lateral traction to act as a pivot, while the rear tires are deliberately driven past their peak traction limit into sustained kinetic sliding. How cleanly the car rotates—and how easily it snaps into a spin or pushes wide—depends on the interplay between viscoelastic rubber physics, the friction circle, speed-dependent load transfer, and how tire wear reshapes both the contact patch and thermal capacity.
+
+The Physics of Tire Grip: Adhesion, Hysteresis, and Slip
+Tires do not behave like rigid blocks obeying textbook dry friction ($F = \mu N$). Rubber is a viscoelastic polymer, meaning it generates grip through two simultaneous physical mechanisms at the contact patch:
+
+* Adhesion: Molecular Van der Waals bonds form and break between the rubber compound and microscopic road texture. Adhesion dominates on dry, clean, warm asphalt and peaks at very low sliding velocities. 
+* Hysteresis: As rubber tread blocks deform over macroscopic road aggregate and rebound, internal molecular friction dissipates energy because the rubber cannot recover instantaneously. Hysteresis resists motion even when adhesion drops on rough, cold, or wet surfaces. 
+Because rubber must deform to transmit force, a tire actually reaches maximum grip with controlled micro-slip rather than zero slip. Longitudinal traction peaks around an 8% to 15% slip ratio ($\kappa = \frac{\omega r - v}{v}$), while lateral cornering grip peaks around a 6° to 12° slip angle (the angle between where the wheel points and where it actually travels).
+
+
+In the diagram above, a rolling tire (Rolling Without Slipping) matches its surface speed to vehicle speed ($v = \omega r$) and relies on higher static friction ($f_s$) at the contact patch. During a donut, rear-wheel torque drives $\omega r$ far above $v$, pushing the tire into Kinetic Sliding, where friction drops to a lower kinetic plateau ($f_k$) and excess rotational energy converts directly into heat and tire smoke.
+
+The Friction Circle and Yaw Balance
+Every tire has a finite combined grip budget known as the friction circle (or Kamm's circle):
+
+$$\sqrt{F_x^2 + F_y^2} \le \mu(T, F_z) \cdot F_z$$
+Here, $F_x$ is longitudinal force (acceleration or braking), $F_y$ is lateral cornering force, $F_z$ is the vertical load pressing the tire into the road, and $\mu$ is the effective friction coefficient, which varies with both temperature $T$ and load $F_z$.
+
+A steady-state donut exploits this budget asymmetrically:
+
+1. Saturating the rear circle: A throttle spike or clutch kick floods the rear tires with longitudinal force $F_x$. Once $F_x$ consumes the rear friction circle, almost no capacity remains for lateral grip ($F_y$ collapses), allowing the tail to swing outward. 
+2. Preserving the front circle: On a rear-wheel-drive car, the front tires carry zero drive torque ($F_x \approx 0$), leaving their entire friction circle free to generate lateral force and anchor the nose. 
+3. Thrust-assisted centripetal force: Once the car rotates into a large body slip angle (often 35° to 60° nose-in), the spinning rear tires are angled inward toward the center of the circle. Their kinetic longitudinal thrust ($f_k$) splits into a component sustaining forward speed and an inward component helping supply the centripetal force ($F_c = \frac{mv^2}{R}$) required to hold the orbit. 
+How Speed Changes Tire Grip During Donuts
+Changing the vehicle's orbit speed ($v$) and rear wheel speed ($\omega r$) transforms the balance between mechanical load transfer, steering geometry, and rubber thermodynamics.
+
+Low-Speed, Tight-Radius Donuts (10–25 km/h)
+At low speeds, centripetal acceleration ($a_y = v^2/R$) is minimal, so lateral weight transfer is small and the front tires need very little cornering force to hold a tight pivot. The car rotates nearly around its front axle.
+
+Because $v$ is tiny while rear wheel speed $\omega r$ is high, the rear slip ratio routinely exceeds 200% to 400%. Almost all mechanical work concentrates into flash surface heating in the top 1 mm of rubber while convective airflow cooling is near zero. Surface temperatures spike rapidly above 120°C–150°C, greasing the surface layer and dropping kinetic friction $f_k$ further. This makes tight donuts easy to sustain even with modest horsepower, though full steering lock introduces heavy front-tire scrub from Ackermann geometry mismatch.
+
+Medium-Speed Donuts (30–60 km/h)
+As speed doubles, centripetal demand quadruples. Lateral weight transfer ($\Delta F_z = \frac{m a_y h_{\text{CG}}}{t}$) shifts substantial vertical load onto the outside tires. Because rubber exhibits tire load sensitivity—its friction coefficient $\mu$ decreases slightly as vertical load $F_z$ increases—the outside tire gains less grip than the inside tire loses, lowering net grip across both axles.
+
+At this speed, the driver can no longer hold lock toward the inside of the turn; they must transition into counter-steer to keep the front tires near their peak 6°–10° slip angle rather than overloading them into understeer. Meanwhile, increased forward airflow cools the tread skin slightly while sustained lateral carcass deflection builds bulk core temperature deeper inside the tire, creating steadier, more predictable kinetic friction.
+
+High-Speed Orbits and Wide Drifts (65+ km/h)
+At higher speeds, kinetic energy and yaw inertia dominate. The front tires operate right at the edge of their friction circle; small throttle lifts shift weight forward (sharpening front grip and risking a snap spin), whereas excessive throttle pushes weight rearward (unloading the front axle and washing the car wide).
+
+Thermodynamically, rubber friction follows the Williams-Landel-Ferry (WLF) time-temperature superposition principle: higher sliding velocities effectively stiffen the rubber's viscoelastic response, shifting its grip peak to higher temperatures. However, if bulk and surface temperatures climb past the compound's thermal ceiling (typically 130°C–160°C for street tires), the polymer undergoes thermal reversion—cross-links degrade, volatile oils migrate out, and grip falls off a cliff rather than tapering smoothly.
+
+How Tire Wear Levels Affect Grip
+Tire wear alters grip in non-intuitive ways. On clean, dry asphalt, peak traction actually increases from brand-new to moderately worn before collapsing into thermal instability and structural failure.
+
+Wear Stage	Tread Depth	Dry Breakaway Grip	Breakaway Feel	Wet / Dusty Grip
+Brand New	7–8 mm	Moderate	Soft, progressive	Highest
+Scrubbed / Mid-Wear	3–5 mm	High (Peak)	Crisp, predictable	Good
+Bald / Slick-Worn	Under 1.6 mm	High cold, low hot	Snappy, abrupt	Severely degraded
+Heat-Cycled / Hard	Varies (aged)	Low	Unforgiving, sudden	Very low
+Exposed Cords	0 mm (steel)	Very low	Erratic, blowout risk	Minimal
+	•	Brand-new tires (7–8 mm): Fresh tires often carry trace mold-release residue for their first 50–100 km, slightly lowering initial adhesion. More importantly, tall tread blocks flex and shear horizontally under load (tread squirm). This lowers cornering stiffness, pushes peak grip to larger slip angles, and gives a forgiving, gradual transition into a slide. However, flexing tall blocks under heavy wheelspin generates huge internal hysteretic heat, frequently causing chunking (tearing entire tread blocks off the carcass). 
+* Moderately worn tires (3–5 mm): Shorter tread blocks resist squirm, stabilizing the contact patch and raising cornering stiffness. On dry asphalt, this stage typically delivers the highest usable peak grip and the cleanest modulation between throttle input and yaw angle, with far less risk of tearing tread blocks. 
+* Bald tires (under 1.6 mm): With void grooves gone, the net rubber area touching clean, dry asphalt is maximized—creating a makeshift slick that can require more initial torque to break loose when cool. The catch is low thermal mass: with minimal rubber depth left to buffer heat, the tread shoots past its optimal temperature window almost immediately, causing sudden greasy drop-offs or delamination (stripping tread down to the belts). On damp, wet, or dusty surfaces, the absence of water-evacuation channels causes instant hydrodynamic lift or dust lubrication, eliminating front-end precision. 
+* Heat-cycled rubber: Tires worn down over many hot sessions lose plasticizer oils through evaporation. This raises the rubber's glass transition temperature ($T_g$), leaving the compound stiff and glassy. Adhesion drops sharply, making the gap between static grip and kinetic sliding narrow and abrupt. 
+* Exposed steel belts: Once rubber wears through to the cords, viscoelastic friction vanishes and steel-on-asphalt sliding ($\mu \approx 0.2\text{–}0.3$) takes over, producing sparks, erratic pulls, and imminent carcass rupture from centrifugal hoop stress. 
+Use the interactive simulator below to adjust mode, speed, and tire wear and observe how the rear friction circle saturates, how the car's orbit radius and body slip angle respond, and how rubber temperature drives kinetic grip loss in real time.
+
+
+
+Notice how raising Tire Wear toward the bald zone initially holds high grip for a few seconds before the reduced thermal mass sends surface temperature soaring—shrinking the kinetic friction circle much faster than on a scrubbed mid-wear tire.
+

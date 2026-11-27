@@ -163,11 +163,12 @@ export class CharacterRig {
   }
 
   /** Sample rigid shoe vertices once for car fitting; never run CPU skinning per frame. */
-  shoeSoles(): [THREE.Vector3[],THREE.Vector3[]] {
+  shoeSoles(direction:Point=[0,-.03,.18],
+    triangleSamples?:[THREE.Vector3[],THREE.Vector3[]]): [THREE.Vector3[],THREE.Vector3[]] {
     this.reset();
     const soles=[[],[]] as [THREE.Vector3[],THREE.Vector3[]];
     for(const [index,side] of ['L','R'].entries()) {
-      this.foot(side,[0,-.03,.18]);
+      this.foot(side,direction);
       const ankle=this.position(`${side}Foot`);
       const shoe=new Set([this.bone(`${side}Foot`),this.bone(`${side}Toe0`)]);
       const seen=new Set<string>();
@@ -181,9 +182,29 @@ export class CharacterRig {
             weight+=weights.getComponent(i,k);
           if(weight<.999)continue;
           const point=this.root.worldToLocal(object.localToWorld(object.getVertexPosition(i,new THREE.Vector3()))).sub(ankle);
-          if(point.y>-.04)continue;
+          // Retain the upper shoe too: it can meet the sloping door above a ledge.
           const key=point.toArray().map(n=>n.toFixed(4)).join(',');
           if(!seen.has(key)){seen.add(key);soles[index].push(point);}
+        }
+        // Vertices alone can straddle a narrow trim ridge. Sample triangle edges
+        // and centres too, so the fitted rigid shoe clears the intervening skin.
+        const faces=object.geometry.index,positions=object.geometry.getAttribute('position');
+        for(let f=0;f<(faces?.count??positions.count);f+=3) {
+          const vertices=[0,1,2].map(k=>faces?faces.getX(f+k):f+k);
+          if(!vertices.every(v=>{
+            let weight=0;
+            for(let k=0;k<4;k++)if(shoe.has(object.skeleton.bones[indices.getComponent(v,k)]))
+              weight+=weights.getComponent(v,k);
+            return weight>=.999;
+          }))continue;
+          const points=vertices.map(v=>this.root.worldToLocal(object.localToWorld(
+            object.getVertexPosition(v,new THREE.Vector3()))).sub(ankle));
+          for(const bary of [[.5,.5,0],[0,.5,.5],[.5,0,.5],[1/3,1/3,1/3]]) {
+            const point=new THREE.Vector3();
+            points.forEach((p,k)=>point.addScaledVector(p,bary[k]));
+            const key=point.toArray().map(n=>n.toFixed(4)).join(',');
+            if(!seen.has(key)){seen.add(key);triangleSamples?.[index].push(point);}
+          }
         }
       });
     }
@@ -192,11 +213,11 @@ export class CharacterRig {
   }
 
   /** Neutral, flattened palm/finger undersides for one-time roof fitting. */
-  palmUndersides(): [THREE.Vector3[],THREE.Vector3[]] {
+  palmUndersides(direction:Point=[0,0,1]): [THREE.Vector3[],THREE.Vector3[]] {
     this.reset();
     const palms=[[],[]] as [THREE.Vector3[],THREE.Vector3[]];
     for(const [index,side] of ['L','R'].entries()) {
-      this.palm(side,[0,0,1],[0,-1,0]);
+      this.palm(side,direction,[0,-1,0]);
       const wrist=this.position(`${side}Hand`),handBones=new Set<THREE.Bone>();
       this.bone(`${side}Hand`).traverse(o=>{if(o instanceof THREE.Bone)handBones.add(o);});
       const seen=new Set<string>();
@@ -248,8 +269,36 @@ export class CharacterRig {
     if (bend.lengthSq() < 1e-8) bend.set(0, 0, 1).addScaledVector(axis, -axis.z);
     bend.normalize();
     const along = (l1 * l1 - l2 * l2 + distance * distance) / (2 * distance);
-    const joint = a.clone().addScaledVector(axis, along)
-      .addScaledVector(bend, Math.sqrt(Math.max(0, l1 * l1 - along * along)));
+    const height = Math.sqrt(Math.max(0, l1 * l1 - along * along));
+    if ((start === 'LThigh' || start === 'RThigh') && height > 1e-5) {
+      const left = this.position('LThigh').sub(this.position('RThigh')).normalize();
+      const up = this.position('Spine').sub(this.position('Pelvis'));
+      up.addScaledVector(left, -up.dot(left)).normalize();
+      const forward = left.clone().cross(up);
+      const anat = axis.clone().cross(left);
+      if (anat.lengthSq() < 1e-8) anat.copy(forward).addScaledVector(axis, -forward.dot(axis));
+      anat.normalize();
+      const lat = axis.clone().cross(anat).normalize();
+      const outward = start === 'LThigh' ? 1 : -1;
+      const phi0 = THREE.MathUtils.clamp(Math.atan2(bend.dot(lat), bend.dot(anat)), -.9, .9);
+      const score = (phi: number) => {
+        const dir = anat.clone().multiplyScalar(Math.cos(phi)).addScaledVector(lat, Math.sin(phi));
+        const thigh = axis.clone().multiplyScalar(along / l1).addScaledVector(dir, height / l1).normalize();
+        const flex = Math.atan2(thigh.dot(forward), -thigh.dot(up)) * 180 / Math.PI;
+        const abd = Math.asin(THREE.MathUtils.clamp(outward * thigh.dot(left), -1, 1)) * 180 / Math.PI;
+        return Math.min(flex - -33, 148 - flex, abd - -38, 73 - abd) - Math.abs(phi - phi0) * 4;
+      };
+      let bestPhi = phi0, bestScore = score(phi0);
+      if (bestScore < 2) {
+        for (let i = -12; i <= 12; i++) {
+          const candidate = i * .08;
+          const s = score(candidate);
+          if (s > bestScore) { bestScore = s; bestPhi = candidate; }
+        }
+      }
+      bend.copy(anat).multiplyScalar(Math.cos(bestPhi)).addScaledVector(lat, Math.sin(bestPhi)).normalize();
+    }
+    const joint = a.clone().addScaledVector(axis, along).addScaledVector(bend, height);
     const endpoint = a.clone().addScaledVector(axis, distance);
     this.aim(start, middle, joint.toArray() as Point);
     // Aim alone leaves axial twist unconstrained. Rotate the whole limb's bend

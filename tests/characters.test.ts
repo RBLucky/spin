@@ -39,7 +39,7 @@ test('all eight authored characters decode with weighted skins, textures, and me
   }
 });
 
-test('crowd blends ten finite poses per character and instances 240 people outside the wall', () => {
+test('crowd blends ten finite poses per character and instances the full crowd outside the wall', () => {
   const crowd = new Crowd();
   for (const [id, model] of models) {
     crowd.addCharacter(id, model);

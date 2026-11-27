@@ -152,7 +152,7 @@ export class Crowd {
       const weights=b.weights[i];weights.forEach((w,j)=>weights[j]=w+(target[j]-w)*blend);
       b.carrier.morphTargetInfluences=weights;
       const position=this.life.position(p);
-      this.dummy.position.set(position.x,p.bounce,position.z);
+      this.dummy.position.set(position.x,this.life.elevation(p)+p.bounce,position.z);
       this.dummy.rotation.set(0,position.yaw+p.turn,Math.sin(t*1.3)*.012);
       this.dummy.scale.setScalar(p.height);this.dummy.updateMatrix();
       for(const mesh of b.meshes){mesh.setMatrixAt(i,this.dummy.matrix);mesh.setMorphAt(i,b.carrier);}

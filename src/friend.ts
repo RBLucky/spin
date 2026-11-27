@@ -3,14 +3,40 @@ import { DriverRig } from './driver.ts';
 import { CharacterRig } from './character-rig.ts';
 import { createCar, type CarState } from './physics.ts';
 import { FRIEND, type FriendState } from './friend-challenge.ts';
-import { poseCrewSpecial, piratesRoute } from './crew-special-motion.ts';
+import { poseCrewSpecial } from './crew-special-motion.ts';
 import { CREW_SPECIALS } from './crew-special.ts';
 import { poseGround, poseStepDown, ease } from './ground-motion.ts';
+import { gaitCycle } from './gait.ts';
+import { groundedShow, runnerWindow, FINALE_DANCE } from './friend-runner.ts';
 import { fitRoofRecliner } from './crew-roof-support.ts';
 
 type JointPose = { position: THREE.Vector3; quaternion: THREE.Quaternion };
 const smooth = (t: number, a: number, b: number) => ease((t-a)/(b-a));
 const up = new THREE.Vector3(0,1,0);
+
+// Transfer timeline in seconds: climb out, step off the sill, then walk at a
+// natural pace. Entering plays the same timeline in reverse.
+const CLIMB_SECONDS=2,STEP_SECONDS=1.25,WALK_ACCEL=2;
+const WALK_SECONDS=FRIEND.exitSeconds-CLIMB_SECONDS-STEP_SECONDS;
+/** Maps transfer progress onto the pose timeline: climb .00–.40, step .40–.65, walk .65–1. */
+function transferPhase(progress:number) {
+  const e=THREE.MathUtils.clamp(progress,0,1)*FRIEND.exitSeconds;
+  if(e<CLIMB_SECONDS)return e/CLIMB_SECONDS*.40;
+  if(e<CLIMB_SECONDS+STEP_SECONDS)return .40+(e-CLIMB_SECONDS)/STEP_SECONDS*.25;
+  return .65+(e-CLIMB_SECONDS-STEP_SECONDS)/WALK_SECONDS*.35;
+}
+/** Accelerate, cruise and decelerate over a fixed time: walking pace, never a sprint. */
+function walkProfile(time:number,duration:number,distance:number) {
+  time=THREE.MathUtils.clamp(time,0,duration);
+  let accel=WALK_ACCEL,cruise:number;
+  const disc=duration*duration-4*distance/accel;
+  if(disc>=0)cruise=(duration-Math.sqrt(disc))*accel/2;
+  else {accel=4*distance/(duration*duration);cruise=accel*duration/2;}
+  const ramp=cruise/accel;
+  if(time<ramp)return {travel:.5*accel*time*time,speed:accel*time};
+  if(time>duration-ramp){const r=duration-time;return {travel:distance-.5*accel*r*r,speed:accel*r};}
+  return {travel:.5*accel*ramp*ramp+cruise*(time-ramp),speed:cruise};
+}
 
 /** One visible performer. Contact poses use the car frame; feet on asphalt use
  * world-space translation and heading, independent of body roll and car yaw. */
@@ -34,11 +60,7 @@ export class FriendRig {
   private reclinerLift = 0;
   private roofFits = new WeakMap<THREE.Object3D,number>();
   private runner = new THREE.Vector3();
-  private runnerYaw = 0;
-  private runnerDistance = 0;
-  private runnerSpeed = 0;
   private runnerTime = -1;
-  private runnerShow = -1;
 
   constructor(model: THREE.Object3D, danceModel=model) {
     this.root.name='Crew friend';
@@ -111,54 +133,43 @@ export class FriendRig {
     this.rings.visible=false;this.performer.reset();this.runnerTime=-1;
   }
 
-  /** A speed-limited pursuit in world metres. Car rotation can move the target,
-   * but never rotates or translates the runner directly after touchdown. */
+  /** The simulation owns the runner's world position, heading, speed and gait
+   * phase (friend-runner.ts) so the car can collide with them. Car rotation
+   * never rotates or translates the runner after touchdown. */
   private specialGround(s:CarState) {
-    const p=s.special,t=p.elapsed,index=p.index,end=CREW_SPECIALS[index].seconds;
-    if(index!==1&&index!==2&&index!==4)return;
-    const leave=2,land=3,returnAt=index===4?8.6:end-2.5,attachAt=index===4?9.6:end-1.5;
+    const p=s.special,t=p.elapsed,index=p.index,foot=p.foot;
+    if(!groundedShow(index))return;
+    const {leave,land,returnAt,attachAt}=runnerWindow(index);
     const weight=smooth(t,leave,land)*(1-smooth(t,returnAt,attachAt));
     if(weight<=0){this.runnerTime=-1;return;}
+    this.runnerTime=t;
     const scale=this.socket!.getWorldScale(new THREE.Vector3());
-    const route=index===2?piratesRoute(t):{
-      point:new THREE.Vector3(index===4?.1:2.5,0,index===4?3.8:Math.sin((t-3)*1.6)*1.1),yaw:0,
-    };
-    const goal=this.socket!.localToWorld(route.point.clone().setX(-route.point.x));goal.y=0;
-    let speed=0;
-    if(this.runnerTime<0||t<this.runnerTime||this.runnerShow!==p.started) {
-      // The attachment pose supplies an exact initial world location.
-      const hip=this.performer.rig.position('Pelvis');
-      this.runner.copy(this.socket!.localToWorld(new THREE.Vector3(-hip.x,0,hip.z)));this.runner.y=0;
-      this.runnerYaw=s.yaw-Math.PI/2;this.runnerDistance=0;this.runnerShow=p.started;
-      this.runnerTime=Math.max(leave,t-1/120);
-    }
-    const delta=Math.max(0,t-this.runnerTime);
-    if(delta>0) {
-      const direction=goal.clone().sub(this.runner),distance=direction.length();
-      speed=Math.min(index===4?3.6:7.5,distance*4);
-      if(distance>.025) {
-        const yaw=Math.atan2(direction.x,direction.z);
-        const turn=Math.atan2(Math.sin(yaw-this.runnerYaw),Math.cos(yaw-this.runnerYaw));
-        this.runnerYaw+=THREE.MathUtils.clamp(turn,-delta*5,delta*5);
-        const travel=Math.min(distance,speed*delta);
-        this.runner.addScaledVector(direction,travel/distance);
-        this.runnerDistance+=travel/scale.y;
-      }
-      this.runnerTime=t;
-    }
-    // Cache velocity with simulation time: moving the car during a zero-time
-    // update must not change the grounded runner's limbs either.
-    if(delta>0)this.runnerSpeed=Math.min(index===4?3.6:7.5,goal.distanceTo(this.runner)*4);
-    speed=this.runnerSpeed;
+    this.runner.set(foot.x,0,foot.z);
+    const speed=foot.speed/scale.y;
     const rig=this.performer.rig,hip=rig.position('Pelvis');
     const attachedOrigin=this.socket!.localToWorld(new THREE.Vector3(-hip.x,0,hip.z));
     rig.moveHips([0,hip.y,0]);
     const attached=this.snapshot();
-    if(index===4&&t>4&&t<8)this.dance(t-4);
-    else poseGround(rig,this.runnerDistance,speed/scale.y,index===2);
+    // Release the rail into a quiet landing stance before starting the arm swing.
+    // A moving shoulder can cross the grip's shortest-arc branch mid-blend.
+    const gait=smooth(t,2.7,3);
+    poseGround(rig,foot.phase,speed*gait);
+    if(index===2) {
+      // Unfold the crossed-arm flourish before reaching for the door.
+      const open=this.snapshot();
+      poseGround(rig,foot.phase,speed*gait,true);
+      this.blend(open,smooth(t,3,3.5)*(1-smooth(t,returnAt-.5,returnAt)));
+    }
+    if(index===4) {
+      // Dance on the spot in front of the car once there, until the smoke covers
+      // it. Never while still walking, which slid a dancing body over the ground.
+      const dancing=smooth(t,FINALE_DANCE.from,FINALE_DANCE.from+.35)
+        *(1-smooth(t,FINALE_DANCE.to-.3,FINALE_DANCE.to))*(1-Math.min(1,foot.speed/.6));
+      if(dancing>0){const walking=this.snapshot();this.dance(t-FINALE_DANCE.from);this.blend(walking,dancing);}
+    }
     this.blend(attached,weight);
     const rotation=this.socket!.getWorldQuaternion(new THREE.Quaternion());
-    rotation.slerp(new THREE.Quaternion().setFromAxisAngle(up,this.runnerYaw),weight);
+    rotation.slerp(new THREE.Quaternion().setFromAxisAngle(up,foot.yaw),weight);
     this.root.position.copy(attachedOrigin).lerp(this.runner,weight);
     this.root.quaternion.copy(rotation);
     this.root.scale.set(-scale.x,scale.y,scale.z);
@@ -172,13 +183,19 @@ export class FriendRig {
     if(s.special.active) {
       this.rings.visible=false;this.local();this.seated();
       const seated=this.snapshot(),t=s.special.elapsed,end=CREW_SPECIALS[s.special.index].seconds;
-      // Blend back toward a single stable contact pose; changing IK bend planes
-      // underneath a quaternion blend can flip limbs during the head-down reveal.
-      const returning=s.special.index===4&&t>8.6&&t<9.6;
-      poseCrewSpecial(this.performer.rig,s.special.index,returning?9.6:t,this.performer.contacts,this.reclinerLift);
-      this.blend(seated,smooth(t,0,1.224)*(1-smooth(t,end-1.224,end)));
+      // Blend ground motion against a fixed attachment pose. Moving the car-space
+      // IK target during this blend can cross the quaternion's 180-degree branch
+      // and snap a shoulder even though each source pose is continuous.
+      const grounded=groundedShow(s.special.index);
+      const {returnAt,attachAt}=runnerWindow(s.special.index);
+      const contactTime=grounded&&t>2&&t<3?2
+        : grounded&&t>returnAt&&t<attachAt?attachAt:t;
+      poseCrewSpecial(this.performer.rig,s.special.index,contactTime,this.performer.contacts,this.reclinerLift);
+      // Match the seat during the first grip key only. Blending the entire
+      // window climb against sitting sweeps the forearms through each other.
+      this.blend(seated,smooth(t,0,.153)*(1-smooth(t,end-.153,end)));
       this.specialGround(s);
-      if(this.runnerTime<0||![1,2,4].includes(s.special.index))this.carFrame();
+      if(this.runnerTime<0||!grounded)this.carFrame();
       return;
     }
     this.runnerTime=-1;
@@ -206,7 +223,8 @@ export class FriendRig {
     this.local();
     const rig=this.performer.rig,scale=this.socket.getWorldScale(new THREE.Vector3());
     const origin=this.socket.getWorldPosition(new THREE.Vector3());
-    const t=f.phase==='seated'?0:f.phase==='exiting'?f.progress:f.phase==='entering'?1-f.progress:1;
+    const entering=f.phase==='entering';
+    const t=f.phase==='seated'?0:transfer?transferPhase(entering?1-f.progress:f.progress):1;
     if((transfer||f.phase==='seated')&&t<=.40) {
       this.idle.phase='perched';this.idle.pose=t/.40;this.idle.hold=0;
       this.performer.routine=3;this.performer.update(this.idle,true);this.carFrame();return;
@@ -226,9 +244,10 @@ export class FriendRig {
       this.carFrame();return;
     }
     if(transfer) {
-      const walk=smooth(t,.65,1);
-      const speed=distance/(FRIEND.exitSeconds*.35)*30*((t-.65)/.35)**2*(1-(t-.65)/.35)**2;
-      poseGround(rig,walk*distance/scale.y,speed/scale.y);
+      const {travel,speed}=walkProfile((t-.65)/.35*WALK_SECONDS,WALK_SECONDS,distance);
+      // Gait phase always advances with time, so entering walks forwards to the car.
+      const covered=entering?distance-travel:travel;
+      poseGround(rig,covered/scale.y/gaitCycle(speed/scale.y),speed/scale.y);
       const walking=this.snapshot();
       // Finish the last planted step before the pelvis starts walking away.
       poseStepDown(rig,1,-origin.y/scale.y,this.performer.contacts);
@@ -241,9 +260,11 @@ export class FriendRig {
         this.joints[i].quaternion.copy(walking[i].quaternion);
       }
       this.blend(landingPose,smooth(t,.65,.71));
-      this.root.position.copy(landing).lerp(destination,walk);
+      this.root.position.copy(landing).lerp(destination,distance>0?travel/distance:1);
       // Ground heading is fixed by the path, never live car yaw or suspension.
       this.root.quaternion.copy(groundRotation);
+      // Walk back facing the car, turning round at the door to climb in.
+      if(entering)this.root.quaternion.slerp(new THREE.Quaternion().setFromAxisAngle(up,walkYaw+Math.PI),smooth(t,.65,.75));
       if(t>.94) {
         const before=this.snapshot();this.dance(0);this.blend(before,smooth(t,.94,1));
       }
@@ -258,7 +279,7 @@ export class FriendRig {
     if(transfer&&t>.88) {
       this.root.quaternion.slerp(new THREE.Quaternion().setFromAxisAngle(up,f.carYaw-Math.PI/2),smooth(t,.88,1));
     }
-    if(f.phase==='entering'&&this.pickup.length&&f.progress<.12) {
+    if(entering&&this.pickup.length&&f.progress<.12) {
       this.blend(this.pickup,smooth(f.progress,0,.12));
       this.root.quaternion.slerpQuaternions(this.pickupRotation,this.root.quaternion.clone(),smooth(f.progress,0,.12));
     }

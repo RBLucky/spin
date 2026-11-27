@@ -71,6 +71,16 @@ float cloud(vec3 p) {
   float billow=.32+.9*n;
   return edge*ground*billow;
 }
+// Cheap self-shadow lookup: the same envelope with one noise octave, not three.
+float shade(vec3 p) {
+  float spread=smoothstep(2.0,7.8,clock);
+  vec3 centre=vec3(0.0,1.25+spread*.65,-1.25+spread*1.8);
+  vec3 radius=vec3(1.55+spread*3.0,1.4+spread*1.35,1.8+spread*4.4);
+  vec3 q=(p-centre)/radius;
+  float n=noise(p*1.1+vec3(clock*.24,-clock*.32,clock*.11));
+  float edge=1.0-smoothstep(.48,1.05,length(q)+(n-.5)*.32);
+  return edge*smoothstep(.02,.25,p.y)*(.32+.9*n);
+}
 void main() {
   vec4 background=texture2D(sceneColor,vUv);
   float depth=texture2D(sceneDepth,vUv).x;
@@ -102,7 +112,7 @@ void main() {
     float d=cloud(p)*density*5.8;
     float a=1.0-exp(-d*stride);
     // Self-shadowed grey body, warmer sunlit tops; no additive whiteout.
-    float light=exp(-cloud(p+vec3(-.6,1.0,.3))*density*1.9);
+    float light=exp(-shade(p+vec3(-.6,1.0,.3))*density*1.9);
     vec3 color=mix(vec3(.19,.205,.22),vec3(.63,.64,.62)*lightColor,light);
     color*=exposure;
     scattered+=transmittance*a*color;
@@ -139,6 +149,22 @@ export class BurnoutCloud {
     this.material.toneMapped=true;
     const quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),this.material);
     quad.frustumCulled=false;this.screen.add(quad);
+  }
+  /** Offscreen renders compile a separate shader variant of every scene material
+   * (no tone mapping, linear output). Compile those and the composite ahead of
+   * the show; otherwise they all compile on its first smoke frame and it freezes.
+   * Cheap when nothing changed: compiled programs are cached. */
+  warm(renderer:THREE.WebGLRenderer,scene:THREE.Scene,camera:THREE.PerspectiveCamera) {
+    const previous=renderer.getRenderTarget();
+    let pending:Promise<unknown>;
+    try {
+      // compileAsync reads the active target synchronously, then waits for the GPU.
+      renderer.setRenderTarget(this.target);pending=renderer.compileAsync(scene,camera);
+    } finally {
+      renderer.setRenderTarget(previous);
+    }
+    renderer.compile(this.screen,this.camera);
+    return pending;
   }
   render(renderer:THREE.WebGLRenderer,scene:THREE.Scene,camera:THREE.PerspectiveCamera,s:CarState,high:boolean) {
     const cloud=burnoutCloudState(s);

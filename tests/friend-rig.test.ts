@@ -5,7 +5,7 @@ import { loadModelNode } from '../scripts/load-model-node.mjs';
 import { FriendRig } from '../src/friend.ts';
 import { CharacterRig } from '../src/character-rig.ts';
 import { createCar } from '../src/physics.ts';
-import { requestFriend } from '../src/friend-challenge.ts';
+import { requestFriend, FRIEND } from '../src/friend-challenge.ts';
 
 for(const id of ['manuel','sophia','nathan'])test(`${id} has an upright skin, working aliases and authored motion`,async()=>{
   const {scene,animations}=await loadModelNode(id);
@@ -40,9 +40,22 @@ test('friend preserves a continuous reversible path with one skin, stable pause 
     outward.push(pose);
   }
   s.friend.phase='entering';
+  // The climb and step-down (first 3.25s of the transfer) reverse exactly. On the
+  // walk back the friend faces the car and walks forwards along the same path,
+  // instead of moonwalking backwards.
+  const walkFrom=3.25/FRIEND.exitSeconds;
+  let previous: Vector3[]|null=null;
   for(let i=500;i>=0;i--) {
     s.friend.progress=1-i/500;friend.update(s,0,false);
-    for(let j=0;j<joints.length;j++)assert.ok(friend.performer.rig.bone(joints[j]).getWorldPosition(new Vector3()).distanceTo(outward[i][j])<1e-5,`reverse ${i} ${j}`);
+    const pose=joints.map(n=>friend.performer.rig.bone(n).getWorldPosition(new Vector3()));
+    if(i/500<walkFrom-.002)
+      for(let j=0;j<joints.length;j++)assert.ok(pose[j].distanceTo(outward[i][j])<1e-5,`reverse ${i} ${j}`);
+    else {
+      const a=pose[1],b=outward[i][1];
+      assert.ok(Math.hypot(a.x-b.x,a.z-b.z)<.1,`walk-back path ${i}`);
+    }
+    if(previous)for(let j=0;j<pose.length;j++)assert.ok(pose[j].distanceTo(previous[j])<.12,`${j} entering discontinuity at ${i/500}`);
+    previous=pose;
   }
   s.friend.phase='dancing';friend.update(s,0,false);
   for(let i=0;i<60;i++)friend.update(s,.1,false);

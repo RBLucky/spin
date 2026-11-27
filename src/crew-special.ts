@@ -9,17 +9,32 @@ export const CREW_SPECIALS = [
   { name: 'UPSIDE-DOWN VIP', seconds: 10, cred: 40 },
   { name: 'SMOKE & MIRRORS', seconds: 16, cred: 60 },
 ] as const;
+/** Shows where the friend gets off and goes on foot, and their timeline. */
+export const groundedShow = (index: number) => index===1||index===2||index===4;
+export function runnerWindow(index: number) {
+  const end=CREW_SPECIALS[index].seconds;
+  // The finale walks back from the front of the car under full smoke.
+  return {leave:2,land:3,returnAt:index===4?9.2:end-2.5,attachAt:index===4?9.6:end-1.5};
+}
 export const SPECIAL_INTERVAL = 1000;
 // Four-second acceleration to 36 km/h; reserve the full twenty-metre corridor.
 export const SPECIAL_LAUNCH = { at:12, acceleration:2.5, distance:20, speed:10 } as const;
+/** The friend on foot during a grounded show, in world metres. Owned by the
+ * simulation so the car can collide with them; the renderer only reads it. */
+export interface SpecialRunner {
+  show: number; active: boolean; exposed: boolean; hold: boolean; home: boolean;
+  x: number; z: number; yaw: number; speed: number; phase: number;
+}
 export interface CrewSpecial {
   active: boolean; index: number; elapsed: number; nextScore: number;
   queued: number; started: number; completed: number; cooldown: number;
   originX: number; originZ: number; yaw: number; vx: number; vz: number;
+  foot: SpecialRunner;
 }
 export const createCrewSpecial = (): CrewSpecial => ({
   active:false,index:0,elapsed:0,nextScore:SPECIAL_INTERVAL,queued:0,started:0,completed:0,cooldown:0,
   originX:0,originZ:0,yaw:0,vx:0,vz:0,
+  foot:{show:-1,active:false,exposed:false,hold:false,home:false,x:0,z:0,yaw:0,speed:0,phase:0},
 });
 export const specialLocked = (s: CarState) => s.special.active && s.special.index === 4;
 const smooth = (t: number, a: number, b: number) => {
@@ -27,7 +42,8 @@ const smooth = (t: number, a: number, b: number) => {
 };
 export function specialSmoke(s: CarState) {
   if(!s.special.active || s.special.index!==4)return 0;
-  return smooth(s.special.elapsed,1.2,8)*(1-smooth(s.special.elapsed,9.6,11.4));
+  // Full cover by 7.2s: the friend dances until then and walks back unseen.
+  return smooth(s.special.elapsed,1.2,7.2)*(1-smooth(s.special.elapsed,9.6,11.4));
 }
 export function specialBurnout(s: CarState) {
   return specialLocked(s) && s.special.elapsed>=1.2 && s.special.elapsed<10;
@@ -53,8 +69,13 @@ export function stepCrewSpecial(s: CarState, dt: number, drifting: boolean, rema
     p.queued+=earned;p.nextScore+=earned*SPECIAL_INTERVAL;
   }
   if(p.active) {
-    p.elapsed=Math.min(CREW_SPECIALS[p.index].seconds,p.elapsed+dt);
-    if(p.elapsed>=CREW_SPECIALS[p.index].seconds) {
+    const end=CREW_SPECIALS[p.index].seconds,w=runnerWindow(p.index);
+    // The friend steps off, and climbs back in, only beside a slow car; the show waits
+    // for both. Walking back they keep moving, instead of being pulled into the car.
+    const at=p.elapsed<=w.leave?w.leave:w.returnAt;
+    const cap=p.foot.hold&&p.elapsed<=at&&remaining>end-at+.25?at:end;
+    p.elapsed=Math.min(cap,p.elapsed+dt);
+    if(p.elapsed>=end) {
       p.active=false;p.completed++;p.cooldown=1;
       s.streetCred+=CREW_SPECIALS[p.index].cred;
       s.event=`CREW BACK IN · +${CREW_SPECIALS[p.index].cred} STREET CRED`;s.eventTime=2;

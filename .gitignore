@@ -4,3 +4,6 @@ dist/
 *.log
 # Large source art and offline review renders; ship only optimized public assets.
 assets-source/
+brag-output/
+brag-output-*/
+story-mode-sim-*/

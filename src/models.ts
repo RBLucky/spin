@@ -4,7 +4,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 import type { CharacterId } from './characters';
 import type { CarId } from './garage';
-export type ModelId = CarId | 'performer-eric' | 'performer-manuel' | 'concrete-barrier' | 'old-tyre' | 'manuel' | 'nathan' | 'sophia' | 'tool-cabinet' | 'compressor' | 'shop' | 'apartments-low' | 'apartments-mid' | `people/${CharacterId}`;
+export type ModelId = CarId | 'performer-eric' | 'performer-manuel' | 'concrete-barrier' | 'old-tyre' | 'manuel' | 'nathan' | 'sophia' | 'tool-cabinet' | 'compressor' | 'shop' | 'apartments-low' | 'apartments-mid' | `people/${CharacterId}` | `yard-cars/${string}` | `yard-people/${string}` | `yard-scenery/${string}`;
 export type AssetProgress = (loaded: number, total: number, label: string) => void;
 
 /** Embedded textures and bundled decoder: no runtime third-party asset dependencies. */

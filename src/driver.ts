@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { PerchState } from './physics.ts';
 import { CharacterRig } from './character-rig.ts';
-import { doorContacts, fitPerformerContacts, type DoorContacts } from './performer-contacts.ts';
+import { doorContacts, doorSupportHips, doorSupportLean, fitPerformerContacts, type DoorContacts } from './performer-contacts.ts';
 
 type Point = [number, number, number];
 type Pose = { at: number; hips: Point; lean: Point; left: Point; right: Point; lf: Point; rf: Point };
@@ -15,30 +15,36 @@ export const EXIT_POSES: Pose[] = [
   { at: .09, hips: [.43,.76,.11], lean: [.02,.40,0], left: [.60,1.32,.26], right: [.40,1.32,.36], lf: [.56,.32,.68], rf: [.30,.32,.68] },
   { at: .18, hips: [.44,.82,.10], lean: [.18,.32,.025], left: [.83,1.24,-.18], right: [.83,1.24,.36], lf: [.56,.36,.66], rf: [.30,.34,.66] },
   { at: .43, hips: [.52,1.12,.08], lean: [.38,.25,.025], left: [1.05,1.25,-.20], right: [1.05,1.25,.36], lf: [.56,.55,.55], rf: [.34,.49,.58] },
-  { at: .72, hips: [.90,1.32,.06], lean: [.36,.30,.03], left: [1.06,1.28,-.20], right: [.98,1.28,.37], lf: [.50,.97,.25], rf: [.34,.94,.27] },
-  { at: 1, hips: [.96,1.33,.05], lean: [.15,.44,0], left: [1.35,2.12,-.22], right: [.92,1.29,.36], lf: [.52,1.00,.23], rf: [.36,.98,.25] },
+  { at: .72, hips: [.88,1.32,.06], lean: [.36,.30,.03], left: [1.06,1.28,-.20], right: [.98,1.28,.37], lf: [.56,.97,.36], rf: [.36,.94,.42] },
+  { at: 1, hips: [.92,1.33,.05], lean: [.15,.44,0], left: [1.35,2.12,-.22], right: [.92,1.29,.36], lf: [.58,1.00,.36], rf: [.38,.98,.42] },
 ];
 
 // Both new routes clear the sill before swinging the legs outside. Bonnet travel
 // stays outboard of the A-pillar, then steps inward over the front wing.
 const DOOR_POSES: Pose[] = [
-  ...EXIT_POSES.slice(0,5).map(p => ({...p, at:p.at*.56})),
-  // Sit on the sill with both palms planted. Lift the leading knee over first.
-  {at:.52,hips:[1.12,1.40,.08],lean:[-.13,.39,0],left:[1.06,1.29,-.20],right:[1.06,1.29,.36],lf:[1.40,1.30,-.12],rf:[.38,1.01,.27]},
-  {at:.64,hips:[1.37,1.39,.08],lean:[-.22,.39,0],left:[1.06,1.29,-.20],right:[1.06,1.29,.36],lf:[1.45,.67,-.14],rf:[1.40,1.29,.36]},
+  {at:0,hips:[.43,.72,.12],lean:[0,.4,-.045],left:[.58,1,.63],right:[.28,1,.63],lf:[.56,.29,.70],rf:[.30,.29,.70]},
+  {at:.10,hips:[.44,.80,.10],lean:[.12,.38,0],left:[.78,1.26,.36],right:[.52,1.26,.05],lf:[.56,.36,.66],rf:[.32,.34,.60]},
+  {at:.24,hips:[.54,1.12,.08],lean:[.32,.28,0],left:[1.02,1.28,.36],right:[.95,1.28,-.18],lf:[.56,.62,.52],rf:[.36,.56,.44]},
+  {at:.40,hips:[1.02,1.38,-.02],lean:[.32,.24,0],left:[1.06,1.29,.24],right:[1.02,1.29,-.20],lf:[.60,1.24,-.10],rf:[.42,1.12,-.20]},
+  // Carry the leading knee above the rail before lowering it outside the door.
+  {at:.56,hips:[1.42,1.50,.08],lean:[-.30,.25,0],left:[1.06,1.29,.24],right:[1.06,1.29,-.20],lf:[1.62,1.32,.38],rf:[.72,1.30,-.14]},
+  {at:.72,hips:[1.64,1.40,.08],lean:[-.40,.22,0],left:[1.06,1.29,.24],right:[1.06,1.29,-.20],lf:[1.62,.78,.38],rf:[1.62,1.24,-.14]},
   // Only after the trailing ankle clears, lower weight onto the outside door ledge.
-  {at:.82,hips:[1.47,1.14,.08],lean:[-.25,.40,0],left:[1.06,1.29,-.20],right:[1.06,1.29,.36],lf:[1.45,.28,-.14],rf:[1.48,.65,.38]},
-  {at:1,hips:[1.50,.94,.08],lean:[-.28,.40,0],left:[1.06,1.29,-.20],right:[1.06,1.29,.36],lf:[1.04,.43,-.14],rf:[1.06,.43,.38]},
+  {at:.86,hips:[1.42,1.08,.08],lean:[-.25,.40,0],left:[1.06,1.29,.36],right:[1.06,1.29,-.20],lf:[1.04,.43,.38],rf:[1.42,.66,-.14]},
+  {at:1,hips:[1.20,.84,.08],lean:[-.28,.40,0],left:[1.06,1.29,.36],right:[1.06,1.29,-.20],lf:[1.04,.43,.38],rf:[1.06,.43,-.14]},
 ];
 const BONNET_POSES: Pose[] = [
-  ...DOOR_POSES.slice(0,6).map(p=>({...p,at:p.at*.60})),
-  // Three-point support: rear palm stays at the sill while the front palm takes the roof rail.
-  {at:.39,hips:[1.30,1.42,.20],lean:[-.20,.32,.17],left:[1.06,1.29,-.20],right:[.97,1.70,.54],lf:[1.06,1.28,-.08],rf:[1.40,1.30,.52]},
-  {at:.50,hips:[1.28,1.46,.58],lean:[-.16,.26,.28],left:[.97,1.70,.54],right:[1.05,1.30,1.30],lf:[1.06,1.28,-.08],rf:[1.03,1.27,1.24]},
-  // Crawl around the pillar. The leading foot plants before the trailing leg follows.
-  {at:.62,hips:[1.14,1.49,1.22],lean:[-.14,.24,.30],left:[.97,1.70,.54],right:[1.05,1.30,1.70],lf:[1.08,1.30,.70],rf:[1.03,1.27,1.24]},
-  {at:.73,hips:[.91,1.55,1.58],lean:[-.10,.28,.25],left:[.65,1.28,1.50],right:[1.05,1.30,1.70],lf:[.90,1.22,1.40],rf:[1.03,1.27,1.24]},
-  {at:.84,hips:[.66,1.62,1.65],lean:[-.10,.31,.18],left:[.65,1.28,1.50],right:[.90,1.28,2.00],lf:[.90,1.22,1.40],rf:[.37,1.22,1.97]},
+  {at:0,hips:[.43,.72,.12],lean:[0,.4,-.045],left:[.58,1,.63],right:[.28,1,.63],lf:[.56,.29,.70],rf:[.30,.29,.70]},
+  {at:.10,hips:[.44,.80,.11],lean:[.12,.38,.02],left:[.82,1.26,.22],right:[.42,1.28,.38],lf:[.56,.36,.68],rf:[.30,.34,.68]},
+  {at:.22,hips:[.54,1.12,.10],lean:[.34,.26,.04],left:[1.05,1.26,.12],right:[.68,1.28,.40],lf:[.56,.60,.56],rf:[.34,.52,.58]},
+  {at:.36,hips:[1.18,1.43,-.02],lean:[.18,.26,0],left:[1.06,1.29,.24],right:[1.02,1.29,-.20],lf:[.60,1.24,-.10],rf:[.42,1.16,-.20]},
+  // Clear the opening laterally before advancing either shoe toward the mirror.
+  {at:.43,hips:[1.42,1.56,.02],lean:[-.10,.30,.04],left:[1.12,1.40,.16],right:[.90,1.62,-.20],lf:[1.38,1.40,.05],rf:[.85,1.36,-.15]},
+  {at:.50,hips:[1.50,1.60,.52],lean:[-.12,.30,.10],left:[1.48,1.58,.80],right:[.80,1.82,.30],lf:[1.55,1.40,.80],rf:[1.25,1.36,.02]},
+  // Stay outside the mirror, then carry the trailing shoe above the front wing.
+  {at:.62,hips:[1.18,1.64,1.35],lean:[-.06,.28,.24],left:[1.10,1.38,1.55],right:[.72,1.56,1.25],lf:[1.0,1.43,1.43],rf:[1.35,1.40,.85]},
+  {at:.73,hips:[.82,1.62,1.48],lean:[-.04,.30,.20],left:[1.05,1.38,1.65],right:[.52,1.38,1.55],lf:[.90,1.22,1.40],rf:[.46,1.42,1.56]},
+  {at:.84,hips:[.66,1.62,1.65],lean:[-.02,.32,.16],left:[1.02,1.38,1.68],right:[.34,1.34,1.82],lf:[.90,1.22,1.40],rf:[.37,1.22,1.97]},
   // Rise from a crouch with a wide fore/aft stance; reserve the opposite half for the friend.
   {at:1,hips:[.66,1.94,1.65],lean:[0,.43,.03],left:[1.30,2.16,1.70],right:[.18,2.12,1.70],lf:[.90,1.22,1.40],rf:[.37,1.22,1.97]},
 ];
@@ -55,7 +61,9 @@ export class DriverRig {
   private doorPoses=DOOR_POSES;
   private bonnetPoses=BONNET_POSES;
   private soles:[THREE.Vector3[],THREE.Vector3[]];
+  private shoeTriangles:[THREE.Vector3[],THREE.Vector3[]]=[[],[]];
   private palms:[THREE.Vector3[],THREE.Vector3[]];
+  private doorPalms:[THREE.Vector3[],THREE.Vector3[]];
   private fittedContacts=new WeakMap<THREE.Object3D,Map<number,DoorContacts>>();
 
   fitTo(socket:THREE.Object3D,side=1) {
@@ -64,15 +72,16 @@ export class DriverRig {
     if(!sides){sides=new Map();this.fittedContacts.set(socket,sides);}
     let contactsForSide=sides.get(side);
     if(!contactsForSide){
-      contactsForSide=fitPerformerContacts(socket,side,doorContacts(socket,side),this.soles,this.palms);
+      contactsForSide=fitPerformerContacts(socket,side,doorContacts(socket,side),this.soles,this.palms,this.doorPalms,this.shoeTriangles);
       sides.set(side,contactsForSide);
     }
     this.contacts=contactsForSide;
     const contacts=this.contacts;
-    this.doorPoses=DOOR_POSES.map(p=>p.at<.52?p:{
-      ...p,hips:mix(p.hips,[1.20,.84,.08],THREE.MathUtils.smoothstep(p.at,.64,1)),
+    this.doorPoses=DOOR_POSES.map(p=>p.at<.40?p:{
+      ...p,hips:mix(p.hips,doorSupportHips(contacts),THREE.MathUtils.smoothstep(p.at,.72,1)),
+      lean:mix(p.lean,doorSupportLean(contacts),THREE.MathUtils.smoothstep(p.at,.72,1)),
       left:contacts.hands[0],right:contacts.hands[1],
-      lf:p.at>=.82?contacts.feet[0]:p.lf,
+      lf:p.at>=.86?contacts.feet[0]:p.lf,
       rf:p.at===1?contacts.feet[1]:p.rf,
     });
     const delta=Math.min(contacts.bonnetFeet[0][1],contacts.bonnetFeet[1][1])-1.22-.08;
@@ -86,8 +95,9 @@ export class DriverRig {
 
   constructor(model: THREE.Object3D) {
     this.rig = new CharacterRig(model); this.root = this.rig.root;
-    this.soles = this.rig.shoeSoles();
+    this.soles = this.rig.shoeSoles(undefined,this.shoeTriangles);
     this.palms = this.rig.palmUndersides();
+    this.doorPalms = this.rig.palmUndersides([-1,-.08,0]);
     this.root.name = 'Window performer';
   }
 
@@ -122,14 +132,34 @@ export class DriverRig {
     }
     left[2] += wave;
     this.rig.reset(); this.rig.moveHips(hips);
-    const inward = this.routine>=3 ? THREE.MathUtils.smoothstep(p,.42,.82) : 0;
-    const turn = THREE.MathUtils.smoothstep(p, 0, .18) * 1.45 - inward * (1.45+Math.PI/2);
+    const inward = this.routine===3 ? THREE.MathUtils.smoothstep(p,.08,.78) : 0;
+    const faceForward = this.routine===4 ? THREE.MathUtils.smoothstep(p,.42,.84) : 0;
+    const turn = this.routine===3 ? -inward*(Math.PI/2)
+      : this.routine===4 ? -Math.sin(Math.PI*THREE.MathUtils.smoothstep(p,.08,.73))*.8
+      : THREE.MathUtils.smoothstep(p, 0, .18) * 1.35;
     // The hips follow after the upper body has cleared the opening. Leaving the
     // pelvis forward while twisting both thighs sideways corkscrews the trousers.
-    const faceForward=this.routine===4?THREE.MathUtils.smoothstep(p,.42,.84):0;
-    const hipTurn = (THREE.MathUtils.smoothstep(p,.30,.76)*.60*(1-inward)-inward*Math.PI/2)*(1-faceForward);
+    const hipTurn = this.routine===3 ? -THREE.MathUtils.smoothstep(p,.18,.78)*(Math.PI/2)
+      : this.routine===4 ? -Math.sin(Math.PI*THREE.MathUtils.smoothstep(p,.15,.73))*.8
+      : THREE.MathUtils.smoothstep(p,.30,.76)*.28;
     this.rig.turn('Pelvis',[0,1,0],hipTurn);
-    this.rig.torso(hips,lean,turn*(1-faceForward)-hipTurn);
+    const spineNames=['Spine','Spine1','Spine2'];
+    const neutralSpine=spineNames.map(name=>this.rig.bone(name).quaternion.clone());
+    this.rig.torso(hips,lean,turn-hipTurn);
+    if(this.routine===3) {
+      // Blend into the supported lean once, including its child spine joints.
+      // Aiming only the lumbar joint after torso() doubled the passenger's bend.
+      const posedSpine=spineNames.map(name=>this.rig.bone(name).quaternion.clone());
+      spineNames.forEach((name,i)=>this.rig.bone(name).quaternion.copy(neutralSpine[i]));
+      this.rig.bone('Spine').updateWorldMatrix(false,true);
+      this.rig.aim('Spine','Spine1',[hips[0]+lean[0],hips[1]+lean[1],hips[2]+lean[2]]);
+      const weight=THREE.MathUtils.smoothstep(p,.72,1);
+      spineNames.forEach((name,i)=>{
+        const bone=this.rig.bone(name);
+        bone.quaternion.slerpQuaternions(posedSpine[i],bone.quaternion.clone(),weight);
+      });
+      this.rig.bone('Spine').updateWorldMatrix(false,true);
+    }
     const head = this.rig.position('Head');
     // Look toward the crowd without dragging the chin down toward the pelvis.
     this.rig.aim('Head','MNose',[head.x+flourish*.9*(1-inward)-inward*(1-faceForward),
@@ -152,28 +182,18 @@ export class DriverRig {
         this.rig.bone('LHand').quaternion.slerpQuaternions(grip,this.rig.bone('LHand').quaternion.clone(),flourish);
         this.rig.bone('LHand').updateWorldMatrix(false,true);
       }
-      // Fold the knees upward and into the cabin as the pelvis crosses the sill.
-      // Door and bonnet routes compress the window climb into their first segment.
-      // Tuck on that segment's clock, before the knee crosses the solid door.
-      const exitProgress = this.routine===3 ? p/.56 : this.routine===4 ? p/.336 : p;
-      const tuck = THREE.MathUtils.smoothstep(exitProgress,side==='L'?.32:.42,side==='L'?.70:.80);
-      const tuckedPole = mix([hips[0]+s*.12,hips[1]-.1,hips[2]+.8],
-        [hips[0]-.6,hips[1]+.12,hips[2]+.52+s*.07],tuck);
-      const kneePole = this.routine >= 3
-        ? mix(tuckedPole,[hips[0]-.65,hips[1]-.18,hips[2]+s*.24],THREE.MathUtils.smoothstep(p,.60,.86))
-        : tuckedPole;
+      const c = Math.cos(hipTurn), sn = Math.sin(hipTurn);
+      const kneePole: Point = [hips[0]+s*.18*c+.68*sn, hips[1]-.10, hips[2]-s*.18*sn+.68*c];
       // Lift each ankle over the sill before carrying it outboard; a straight
       // interpolation between inside/outside contacts cuts through the door.
       if(this.routine===3 || this.routine===4) {
         const from=side==='L'?a.lf:a.rf,to=side==='L'?b.lf:b.rf;
-        if(from[0]<.8 && to[0]>1.2)foot[1]+=Math.sin(Math.PI*t)*.30;
-      }
-      if(this.routine===4) {
-        for(let i=0;i<3;i++)kneePole[i]+=( [hips[0]+s*.22,hips[1]-.12,hips[2]+.8][i]-kneePole[i])*faceForward;
-        // A moving ankle lifts clear instead of sliding through the wing/bonnet.
-        const from=side==='L'?a.lf:a.rf,to=side==='L'?b.lf:b.rf;
+        const crossing=from[0]<.8 && to[0]>1.0;
         const travel=Math.hypot(to[0]-from[0],to[2]-from[2]);
-        if(p>.31)foot[1]+=Math.sin(Math.PI*t)*Math.min(.15,travel*.2);
+        // Sill and bonnet lifts describe the same step; adding both over-folds
+        // the leading hip halfway through the bonnet climb.
+        const lift=crossing?.10:this.routine===4 && a.at>=.50?Math.min(.15,travel*.2):0;
+        foot[1]+=Math.sin(Math.PI*t)*lift;
       }
       this.rig.limb(`${side}Thigh`,`${side}Calf`,`${side}Foot`,foot,kneePole);
       const footInward=this.routine===3?inward:0;

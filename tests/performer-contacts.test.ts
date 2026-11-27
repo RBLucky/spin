@@ -6,6 +6,7 @@ import {CharacterRig} from '../src/character-rig.ts';
 import {DriverRig} from '../src/driver.ts';
 import {doorContacts} from '../src/performer-contacts.ts';
 import {createCar} from '../src/physics.ts';
+import {reviewSideSurface} from '../scripts/review-side-surface.mjs';
 
 type Point=[number,number,number];
 test('palm and shoe roll follow surface normals without moving contact joints',async()=>{
@@ -43,9 +44,8 @@ test('upper and lower twist helpers retain endpoints and reset independently',as
 for(const id of ['e30','e36','bmw-2002','e34','e30-pandem'])test(`${id}: both door grips and bonnet feet are reachable on both sides`,async()=>{
   const car=(await loadModelNode(id)).scene;
   const socket=car.getObjectByName('DriverSocket')!;
-  const model=(await loadModelNode('performer-eric')).scene;
-  for(const side of [1,-1]){
-    const driver=new DriverRig(model);driver.fitTo(socket,side);
+  for(const [model,side] of [['performer-eric',1],['performer-eric',-1],['performer-manuel',-1]] as const){
+    const driver=new DriverRig((await loadModelNode(model)).scene);driver.fitTo(socket,side);
     const state=createCar();state.perch.phase='perched';state.perch.pose=1;
     for(const routine of [3,4]){
       driver.routine=routine;driver.update(state.perch,true);
@@ -56,6 +56,7 @@ for(const id of ['e30','e36','bmw-2002','e34','e30-pandem'])test(`${id}: both do
         assert.ok(driver.rig.position(`${s}Foot`).distanceTo(new Vector3(...foot))<.002,`${s} foot`);
       });
       if(routine===4) {
+        const sideSurface=reviewSideSurface(socket,side);
         const surfaces:Mesh[]=[];
         car.updateMatrixWorld(true);
         car.traverse(o=>{if(o instanceof Mesh && !(o instanceof SkinnedMesh))surfaces.push(o);});
@@ -73,6 +74,10 @@ for(const id of ['e30','e36','bmw-2002','e34','e30-pandem'])test(`${id}: both do
                 weight+=weights.getComponent(j,k);
               if(weight<.999)continue;
               const local=driver.root.worldToLocal(o.localToWorld(o.getVertexPosition(j,new Vector3())));
+              if(contacts.bonnetFeet[s==='L'?0:1][0]>=.6) {
+                const outer=sideSurface(local.y,local.z);
+                if(outer)assert.ok(local.x-outer.x>=0,`${model} ${s}: whole shoe/wing gap ${local.x-outer.x}`);
+              }
               const point=socket.localToWorld(new Vector3(side*local.x,local.y,local.z));
               const ray=new Raycaster(socket.localToWorld(new Vector3(side*local.x,1.39,local.z)),down,0,.7);
               for(const hit of ray.intersectObjects(surfaces,false)) {

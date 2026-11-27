@@ -10,11 +10,16 @@ export const createFailure = (): RunFailure => ({
   active:false,elapsed:0,reason:'wall',driver:false,friend:false,
   lostScore:0,lostCred:0,vx:0,vz:0,yaw:0,
 });
+/** The friend is standing on the ground during a grounded show, clear of the car.
+ * The car hitting a wall elsewhere can't hurt them; only direct contact can. */
+export const friendOnFoot = (s: CarState) =>
+  s.special.active&&s.special.foot.active&&s.special.foot.exposed;
 export function cookRun(s: CarState, reason: RunFailure['reason']) {
   if(s.failure.active)return;
+  const onFoot=friendOnFoot(s);
   Object.assign(s.failure,{
     active:true,elapsed:0,reason,driver:s.perch.phase!=='driving'&&s.perch.pose>0,
-    friend:reason==='friend'||s.duo.phase!=='riding'||s.special.active||s.friend.phase==='exiting'||s.friend.phase==='entering',
+    friend:reason==='friend'||(!onFoot&&(s.duo.phase!=='riding'||s.special.active||s.friend.phase==='exiting'||s.friend.phase==='entering')),
     lostScore:Math.floor(s.score),lostCred:s.streetCred,vx:s.vx,vz:s.vz,yaw:s.yaw,
   });
   s.score=0;s.streetCred=0;s.hype=0;s.combo=1;s.rotation=0;s.driftTime=0;

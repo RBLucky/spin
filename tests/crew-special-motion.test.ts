@@ -28,6 +28,12 @@ test('five exclusive sequences have finite continuous joints, seated endpoints a
           assert.ok(Number.isFinite(v.length()));
           assert.ok(v.distanceTo(previous[j])<.22,`${id} ${index} ${names[j]} jump at ${s.special.elapsed}`);
         });
+        const rig=friend.performer.rig;
+        const shoulders=rig.position('LUpperArm').sub(rig.position('RUpperArm')).normalize();
+        const crossedFlourish=index===2 && s.special.elapsed>3 && s.special.elapsed<8.5;
+        if(!crossedFlourish)
+          assert.ok(rig.position('LHand').sub(rig.position('RHand')).dot(shoulders)>=-1e-5,
+            `${id} ${index}: unintended arm crossing at ${s.special.elapsed}`);
         previous=pose;
       }
       sample().forEach((v,j)=>assert.ok(v.distanceTo(seated[j])<1e-5,`${id} ${index} end`));

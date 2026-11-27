@@ -1,15 +1,19 @@
 import { clamp, type CarState } from './physics.ts';
 import { BILLS_BOUNDARY, billsSpectator } from './venue-layout.ts';
 import { boundaryEdges } from './collision.ts';
+import { GATE_ANGLES, inGate } from './gates.ts';
+import { YARD, type YardSpot } from './yard-layout.ts';
 
-export const GATE_ANGLES = [.8, 4.3];
-export const CROWD_COUNT = 240;
-export const inGate = (angle: number, width = .07) => GATE_ANGLES.some(g =>
-  Math.abs(Math.atan2(Math.sin(angle-g),Math.cos(angle-g))) < width);
+export { GATE_ANGLES, inGate };
+/** People along the barrier; the Yard's grandstand and braai-side people follow them. */
+export const RING_COUNT = 240;
+export const CROWD_COUNT = RING_COUNT + YARD.spots.length;
 export type CrowdMood = 'watch' | 'talk' | 'clap' | 'cheer' | 'jump' | 'dance' | 'flinch';
 export interface Spectator {
   id: number; angle: number; radius: number; height: number; phase: number; tempo: number;
   mood: CrowdMood; excitement: number; turn: number; bounce: number; crouch: number;
+  /** Feet height at the Yard: a grandstand step top, otherwise ground level. */
+  y: number; spot: YardSpot | null;
 }
 export type IncidentPhase = 'waiting' | 'approach' | 'reach' | 'warn' | 'slap' | 'retreat';
 export interface GateIncident {
@@ -24,8 +28,10 @@ export class CrowdLife {
   constructor(sponsored=false) { this.sponsored=sponsored; }
   position(p:Spectator) {
     if(this.sponsored)return billsSpectator(p.id,CROWD_COUNT);
+    if(p.spot)return {x:p.spot.x,z:p.spot.z,yaw:p.spot.yaw};
     return {x:Math.sin(p.angle)*p.radius,z:Math.cos(p.angle)*p.radius,yaw:p.angle+Math.PI};
   }
+  elevation(p:Spectator) { return this.sponsored?0:p.y; }
   incidentPosition(g:GateIncident,guard=false) {
     let radius=guard?g.guardRadius:g.radius;
     if(this.sponsored){
@@ -40,12 +46,14 @@ export class CrowdLife {
   }
   time = 0;
   people: Spectator[] = Array.from({length:CROWD_COUNT},(_,id)=>{
+    const traits={id,height:.92+hash(id+17)*.17,phase:hash(id+43)*Math.PI*2,tempo:.75+hash(id+80)*.65,
+      mood:'watch' as CrowdMood,excitement:0,turn:0,bounce:0,crouch:0};
+    const spot=id<RING_COUNT?null:YARD.spots[id-RING_COUNT];
+    if(spot)return {...traits,angle:Math.atan2(spot.x,spot.z),radius:Math.hypot(spot.x,spot.z),y:spot.y,spot};
     const gap = .105;
-    let angle=(id+.5)/CROWD_COUNT*(Math.PI*2-2*gap*GATE_ANGLES.length) + (hash(id)-.5)*.006;
+    let angle=(id+.5)/RING_COUNT*(Math.PI*2-2*gap*GATE_ANGLES.length) + (hash(id)-.5)*.006;
     for(const gate of GATE_ANGLES)if(angle>=gate-gap)angle+=2*gap;
-    return {id,angle,radius:35.7+(id%3)*.76,height:.92+hash(id+17)*.17,
-      phase:hash(id+43)*Math.PI*2,tempo:.75+hash(id+80)*.65,
-      mood:'watch',excitement:0,turn:0,bounce:0,crouch:0};
+    return {...traits,angle,radius:35.7+(id%3)*.76,y:0,spot:null};
   });
   incidents: GateIncident[] = GATE_ANGLES.map((angle,i)=>({
     angle,phase:'waiting',elapsed:0,wait:4+i*9,radius:38,guardRadius:33.8,
@@ -61,7 +69,10 @@ export class CrowdLife {
       p.excitement+=(excitement-p.excitement)*(1-Math.exp(-dt*2));
       const block=Math.floor((this.time+p.phase*3)/(2.8+p.tempo*2));
       const choice=hash(p.id+block*131);
+      // People at a braai mostly talk and dance, and still cheer a big moment.
       p.mood=near>.8&&car.speed>8 ? 'flinch'
+        : p.spot?.kind==='mingle' && !this.sponsored
+          ? (choice<p.excitement*.3?'cheer':choice<.62?'talk':choice<.82?'dance':'watch')
         : choice<p.excitement*.25?'jump'
         : choice<.13+p.excitement*.37?'cheer'
         : choice<.29+p.excitement*.43?'clap'

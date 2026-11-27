@@ -2,7 +2,7 @@ import type { CarState } from './physics.ts';
 import { cookRun } from './run-failure.ts';
 import { DEFAULT_FOOTPRINT, pointClearance, solidClearance, type Footprint } from './collision.ts';
 
-export const FRIEND = { exitSeconds: 5, enterSeconds: 5, seconds: 40, laps: 2, minRadius: 4, maxRadius: 11, bonus: 2400 } as const;
+export const FRIEND = { exitSeconds: 7, enterSeconds: 7, seconds: 40, laps: 2, minRadius: 4, maxRadius: 11, bonus: 2400 } as const;
 export interface FriendState {
   phase: 'seated' | 'exiting' | 'dancing' | 'waiting' | 'entering' | 'fallen';
   x: number; z: number; carX: number; carZ: number; carYaw: number;
@@ -79,7 +79,8 @@ export function stepFriend(s: CarState, dt: number, previous: {x:number;z:number
   }
   if (friendTransfer(f)) {
     f.progress=Math.min(1,f.progress+dt/(f.phase==='exiting'?FRIEND.exitSeconds:FRIEND.enterSeconds));
-    if (f.progress===1) {
+    if (f.progress>=1-1e-9) {
+      f.progress=1;
       if(f.phase==='exiting') {
         f.phase='dancing'; f.lastBearing=Math.atan2(s.z-f.z,s.x-f.x);
         announce(s,'DANCE CIRCLE · TWO CLEAN LAPS · KEEP 4–11m');

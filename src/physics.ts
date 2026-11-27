@@ -2,9 +2,10 @@ import { createTricks, stepTricks, SWITCHBACK, type TrickState } from './tricks.
 import { createFriend, friendTransfer, stepFriend, type FriendState } from './friend-challenge.ts';
 import { PERCH_ROUTINES, routineTiming } from './routines.ts';
 import { createCrewReward, stepCrewReward, type CrewReward } from './crew-reward.ts';
-import { cookRun, createFailure, type RunFailure } from './run-failure.ts';
+import { cookRun, createFailure, friendOnFoot, type RunFailure } from './run-failure.ts';
 import { createCrewSpecial, stepCrewSpecial, specialLocked, driveSpecial, type CrewSpecial } from './crew-special.ts';
 import { showRate, showStyle } from './show-score.ts';
+import { stepSpecialRunner } from './friend-runner.ts';
 import { DEFAULT_BOUNDARY, DEFAULT_FOOTPRINT, sweepCollision, solidClearance, type Boundary, type Footprint, type Obstacle } from './collision.ts';
 
 /** Metres, seconds, radians. Fixed-step simulation, independent of the renderer. */
@@ -55,6 +56,9 @@ export function createCar(): CarState {
 export const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
 const approach = (value: number, goal: number, rate: number, dt: number) =>
   value + (goal - value) * (1 - Math.exp(-rate * dt));
+const smoothstep = (v: number, a: number, b: number) => {
+  const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t);
+};
 
 /** Null means a new climb-out can begin. Shared by simulation and HUD. */
 export function perchBlockReason(s: CarState, timed = true): string | null {
@@ -166,6 +170,8 @@ export function stepCar(s: CarState, input: Input, dt: number, assists = true, t
     s.time = timed ? Math.min(RUN_SECONDS, s.time + dt) : s.time + dt;
     s.eventTime=Math.max(0,s.eventTime-dt);
     driveSpecial(s,dt);
+    stepSpecialRunner(s,dt,previous);
+    if (s.failure.active) return;
     stepTricks(s.tricks,0,false,true,dt);s.rotation=0;s.driftTime=0;
     stepCrewReward(s,dt,false,false,timed?RUN_SECONDS-s.time:Infinity);
     stepCrewSpecial(s,dt,false,timed?RUN_SECONDS-s.time:Infinity);
@@ -205,6 +211,15 @@ export function stepCar(s: CarState, input: Input, dt: number, assists = true, t
     else if (throttle < 0.1) forward = Math.max(-5, forward - brake * 5 * dt);
   }
   if (handbrake && !spinning) forward *= Math.exp(-2.6 * dt);
+  // Rubber regains adhesion as sliding velocity falls (grip.txt): a slow car
+  // settles back onto static grip instead of skating. A held doughnut keeps
+  // its kinetic slide at any speed.
+  const settle = spinning ? 0 : 1 - smoothstep(Math.hypot(forward, lateral), 3, 7.5);
+  if (throttle < 0.1 && brake <= 0) {
+    // Rolling resistance and engine braking, firmer near walking pace.
+    const coast = (0.7 + 1.8 * settle) * dt;
+    forward = Math.sign(forward) * Math.max(0, Math.abs(forward) - coast);
+  }
   // Slip survives a throttle lift or countersteer. Tyres regain grip gradually
   // as the velocity aligns with the car instead of snapping sideways speed away.
   const slipAngle = Math.abs(Math.atan2(lateral, Math.max(1, Math.abs(forward))));
@@ -212,8 +227,12 @@ export function stepCar(s: CarState, input: Input, dt: number, assists = true, t
   const sliding = clamp((slipAngle - .08) / .38, 0, 1);
   const slide = breakaway || sliding > .35;
   const looseGrip = assists ? 1.05 : .72;
-  const grip = breakaway ? looseGrip : 5.2 + (looseGrip - 5.2) * sliding;
+  const kinetic = breakaway ? looseGrip : 5.2 + (looseGrip - 5.2) * sliding;
+  const grip = kinetic + (6.2 - kinetic) * settle;
   lateral *= Math.exp(-grip * traction * dt);
+  // Sliding friction removes sideways speed at a near-constant rate, so the
+  // last metre per second is scrubbed off instead of decaying forever.
+  lateral = Math.sign(lateral) * Math.max(0, Math.abs(lateral) - 9 * settle * traction * dt);
   s.vx = fx * forward + rx * lateral;
   s.vz = fz * forward + rz * lateral;
   const targetYaw = s.steering * Math.tanh(forward / 9) * (spinning ? 2.3 : slide ? 1.55 : 1.0);
@@ -232,7 +251,8 @@ export function stepCar(s: CarState, input: Input, dt: number, assists = true, t
   if (contact) {
     s.x=contact.x; s.z=contact.z; s.yaw=contact.yaw; s.hit=true;
     // Every contact counts while exposed, including a grazing bumper and low-speed taps.
-    if ((s.perch.phase!=='driving' && s.perch.pose>0) || s.duo.phase!=='riding' || s.special.active) {
+    // A friend on foot during a show is clear of the car, so a wall hit is a normal tap.
+    if ((s.perch.phase!=='driving' && s.perch.pose>0) || s.duo.phase!=='riding' || (s.special.active && !friendOnFoot(s))) {
       cookRun(s,contact.kind); return;
     }
     const impact=Math.max(0,-s.vx*contact.nx-s.vz*contact.nz);
@@ -245,6 +265,9 @@ export function stepCar(s: CarState, input: Input, dt: number, assists = true, t
     }
     s.collisionCooldown=1;
   }
+  // The friend on foot during a grounded show: any car contact cooks the run.
+  stepSpecialRunner(s, dt, previous);
+  if (s.failure.active) return;
   const distance = Math.hypot(s.x, s.z);
   s.speed = Math.hypot(s.vx, s.vz);
   s.slip = Math.abs(Math.atan2(lateral, Math.max(1, Math.abs(forward))));
