@@ -15,18 +15,33 @@ export class EngineAudio {
   volume = .7;
   status: 'idle' | 'loading' | 'ready' | 'partial' | 'unavailable' = 'idle';
 
+  private ensureContext() {
+    if (!this.context) {
+      const ctx = this.context = new AudioContext();
+      this.master = ctx.createGain(); this.master.gain.value = 0;
+      const limiter = ctx.createDynamicsCompressor();
+      limiter.threshold.value = -9; limiter.knee.value = 12; limiter.ratio.value = 8;
+      limiter.attack.value = .003; limiter.release.value = .15;
+      this.master.connect(limiter); limiter.connect(ctx.destination);
+    }
+    return this.context;
+  }
+
+  /** Creating the context can block for about a second, so do it (suspended) while loading, not on the start click. */
+  prepare() {
+    try {
+      this.ensureContext();
+      if (!this.initialization) this.initialization = this.load();
+    } catch (error) {
+      this.status = 'unavailable';
+      console.warn('Audio unavailable; driving remains available.', error);
+    }
+  }
+
   async start() {
     try {
-      if (!this.context) {
-        const ctx = this.context = new AudioContext();
-        this.master = ctx.createGain(); this.master.gain.value = 0;
-        const limiter = ctx.createDynamicsCompressor();
-        limiter.threshold.value = -9; limiter.knee.value = 12; limiter.ratio.value = 8;
-        limiter.attack.value = .003; limiter.release.value = .15;
-        this.master.connect(limiter); limiter.connect(ctx.destination);
-      }
       // Resume synchronously within the click gesture, before any network await.
-      const resumed = this.context.resume();
+      const resumed = this.ensureContext().resume();
       if (!this.initialization) this.initialization = this.load();
       await resumed; await this.initialization;
     } catch (error) {

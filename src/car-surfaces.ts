@@ -7,11 +7,13 @@ type Triangle = {
 };
 const indexes=new WeakMap<Object3D,CarSurfaces>();
 const CELL=.15;
+/** One number per grid cell: contact fitting samples millions of times, so avoid building string keys. */
+const cellKey=(x:number,z:number)=>(x+32768)*65536+(z+32768);
 
 /** Exact upward-facing triangles in a socket-local X/Z grid. Build once per car;
  * a hand/sole sample then visits only the triangles immediately beneath it. */
 export class CarSurfaces {
-  private cells=new Map<string,Triangle[]>();
+  private cells=new Map<number,Triangle[]>();
 
   constructor(socket:Object3D) {
     const body=socket.parent;
@@ -56,7 +58,7 @@ export class CarSurfaces {
         const minX=Math.floor(Math.min(a.x,b.x,c.x)/CELL),maxX=Math.floor(Math.max(a.x,b.x,c.x)/CELL);
         const minZ=Math.floor(Math.min(a.z,b.z,c.z)/CELL),maxZ=Math.floor(Math.max(a.z,b.z,c.z)/CELL);
         for(let x=minX;x<=maxX;x++)for(let z=minZ;z<=maxZ;z++) {
-          const key=`${x},${z}`,cell=this.cells.get(key);
+          const key=cellKey(x,z),cell=this.cells.get(key);
           if(cell)cell.push(triangle);else this.cells.set(key,[triangle]);
         }
       }
@@ -64,7 +66,7 @@ export class CarSurfaces {
   }
 
   highest(x:number,z:number,low:number,high:number):Surface|undefined {
-    const cell=this.cells.get(`${Math.floor(x/CELL)},${Math.floor(z/CELL)}`);
+    const cell=this.cells.get(cellKey(Math.floor(x/CELL),Math.floor(z/CELL)));
     let result:Surface|undefined;
     if(!cell)return;
     for(const t of cell) {

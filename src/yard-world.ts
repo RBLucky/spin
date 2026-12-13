@@ -401,9 +401,11 @@ export function paintYardEarth(pixels = 1024) {
 }
 
 export interface YardWorldOptions { earth?: THREE.Texture; smoke?: THREE.Texture; layout?: YardLayout }
-/** Real house and tree models (public/assets/models/yard-scenery/<id>.glb), built by scripts/build-yard-scenery.mjs. */
+/** Real house and tree models (public/assets/models/yard-scenery/<id>.glb), built by scripts/build-yard-scenery.mjs
+ *  (houses, acacia) and scripts/build-yard-trees.mjs (textured broadleaf trees). */
 export const YARD_SCENERY_MODELS = [
-  'house-c', 'house-h', 'house-i', 'house-m', 'tree-default', 'tree-oak', 'tree-detailed', 'acacia',
+  'house-c', 'house-h', 'house-i', 'house-m',
+  'tree-common-1', 'tree-common-2', 'tree-common-3', 'tree-common-4', 'tree-common-5', 'acacia',
 ] as const;
 /** A house (house-*), broadleaf tree (tree-*) or the acacia: centred, base at y = 0, front on +Z. */
 export interface YardSceneryModel { id: string; model: THREE.Object3D }
@@ -430,6 +432,9 @@ interface Traveller {
 const FOLLOW = { accel: 1.2, brake: 2, headway: 1.4, standstill: 4, hardest: 6, step: 1 / 30 } as const;
 /** Largest footprint (m) that fits a parking bay; the Crafter is 5.99 m long. Trucks and motorhomes only drive. */
 export const PARK = { length: 6.2, width: 2.5 } as const;
+/** Beyond this distance (m) from the pit, a car sits outside the sun's ±38 m shadow box (scene.ts),
+ *  even along the light direction, so casting a shadow only costs shadow-pass time. */
+const SHADOW_REACH = 108;
 /** BMW models that look broken parked up close; they only drive the ring road. */
 export const NO_PARK: ReadonlySet<string> = new Set([
   'csl', 'm1', 'e30-evo2', 'e30-sport-evo', 'e30-dtm', 'e30-pandem-kit', 'm2-adro', 'm2-vorsteiner',
@@ -585,7 +590,7 @@ export class YardWorld {
       if (!spots.length) continue;
       for (const { mesh, local } of instance(model[lod], spots.length, `Parked cars (${lod})`)) {
         spots.forEach((s, i) => mesh.setMatrixAt(i, placed.multiplyMatrices(s.at, local)));
-        if (lod === 'far') mesh.castShadow = false;
+        if (lod === 'far' || spots.every(s => Math.hypot(s.at.elements[12], s.at.elements[14]) > SHADOW_REACH)) mesh.castShadow = false;
         group.add(mesh);
       }
     }
@@ -597,6 +602,7 @@ export class YardWorld {
       // Following distance uses the real body length, so a truck does not swallow the car behind it.
       for (const v of riders) { v.parts = []; v.length = sizes[m].z; }
       for (const { mesh, local } of instance(model.mid, riders.length, 'Ring-road cars')) {
+        mesh.castShadow = RING_ROAD.radius - 1.75 <= SHADOW_REACH;
         riders.forEach((v, index) => v.parts.push({ mesh, index, local }));
         this.trafficMeshes.push(mesh); group.add(mesh);
       }
@@ -611,6 +617,7 @@ export class YardWorld {
         if (!riders.length) continue;
         for (const v of riders) v.parts = [];
         for (const { mesh, local } of instance(van.mid, riders.length, 'Ring-road taxis')) {
+          mesh.castShadow = RING_ROAD.radius - 1.75 <= SHADOW_REACH;
           riders.forEach((v, index) => v.parts.push({ mesh, index, local }));
           this.trafficMeshes.push(mesh); group.add(mesh);
         }

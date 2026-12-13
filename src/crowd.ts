@@ -40,7 +40,11 @@ export class Crowd {
       geometry.morphAttributes.normal=poses.map(p=>p[m].geometry.getAttribute('normal'));
       geometry.morphTargetsRelative=false;
       geometry.computeBoundingBox(); geometry.computeBoundingSphere();
-      const mesh=new THREE.InstancedMesh(geometry,poses[0][m].material,people.length);
+      // The source materials also draw the skinned gate actors. Sharing one material between a
+      // skinned mesh and this morphed instance makes three.js re-resolve its program on every draw.
+      const source=poses[0][m].material;
+      const material=Array.isArray(source)?source.map(s=>s.clone()):source.clone();
+      const mesh=new THREE.InstancedMesh(geometry,material,people.length);
       mesh.name=`${id} / animated / ${m}`; mesh.userData.characterId=id;
       mesh.castShadow=this.high; mesh.receiveShadow=true;
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -139,9 +143,11 @@ export class Crowd {
   }
 
   private drawBatch(b:Batch,blend:number) {
+    const target=new Array<number>(CROWD_POSES).fill(0);
     for(let i=0;i<b.people.length;i++) {
       const p=b.people[i],t=this.life.time*p.tempo+p.phase;
-      const target=Array(CROWD_POSES).fill(0), cycle=(Math.sin(t*6)+1)/2;
+      target.fill(0);
+      const cycle=(Math.sin(t*6)+1)/2;
       if(p.mood==='clap'){target[1]=1-cycle;target[2]=cycle;}
       else if(p.mood==='cheer'){target[3]=1-cycle;target[4]=cycle;}
       else if(p.mood==='jump'){target[8]=p.crouch;target[9]=1-p.crouch;}

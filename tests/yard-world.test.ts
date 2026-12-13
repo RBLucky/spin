@@ -160,7 +160,7 @@ test('real house and tree models replace their stand-ins, tinted per plot', () =
   const house = () => { const g = new Group(); g.add(part('YardWall', 6, 3, 8, 1.5), part('YardRoof', 6.4, 1, 8.4, 3.5), part('YardTrim', 1, 2, .1, 1)); return g; };
   const tree = () => { const g = new Group(); g.add(part('YardWood', .3, 2, .3, 1), part('YardLeaves', 3, 3, 3, 3.5)); return g; };
   const homes = ['house-c', 'house-h'].map(id => ({ id, model: house() }));
-  const trees = ['tree-default', 'tree-oak'].map(id => ({ id, model: tree() }));
+  const trees = ['tree-common-1', 'tree-common-2'].map(id => ({ id, model: tree() }));
   const acacia = { id: 'acacia', model: tree() };
 
   const partial = new YardWorld();

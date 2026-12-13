@@ -27,6 +27,8 @@ import { replaceTyreFallback } from './venue-tyres';
 import { venueObstacles, venueById, type VenueId } from './venues';
 
 const TAU = Math.PI * 2;
+/** Seconds between ground re-uploads. Each one sends the full 2048² canvas and rebuilds its mipmaps. */
+const GROUND_UPLOAD_INTERVAL = 0.25;
 let seed = 725;
 function random() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
 function groundTexture() {
@@ -92,6 +94,9 @@ export class World {
   smokeCursor = 0;
   smokeDebt = 0;
   trackDebt = 0;
+  private groundDirty = false;
+  private groundUploadDebt = 0;
+  private rearScratch = new THREE.Vector3();
   previousTracks: (THREE.Vector2 | null)[] = [null, null];
   look = new THREE.Vector3();
   desired = new THREE.Vector3();
@@ -99,6 +104,9 @@ export class World {
   cameraMode = 0;
   elapsed = 0;
   quality = true;
+  /** Canvas size from the last resize; reading clientWidth every frame forces a layout. */
+  private viewWidth = 1;
+  private viewHeight = 1;
   constructor(container: HTMLElement, progress?: AssetProgress) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.shadowMap.enabled = true;
@@ -155,7 +163,11 @@ export class World {
   /** Precompile the smoke pass for the current scene so Smoke & Mirrors starts without a stall. */
   private warmCloud() {
     if(this.renderer.getContext().isContextLost())return;
-    try { void this.burnoutCloud.warm(this.renderer,this.scene,this.camera); }
+    try {
+      // On-screen variants too: otherwise each new material links synchronously on its first visible frame.
+      void this.renderer.compileAsync(this.scene,this.camera).catch(()=>{});
+      void this.burnoutCloud.warm(this.renderer,this.scene,this.camera);
+    }
     catch(error) { console.warn('Smoke pass warm-up failed; it will compile on first use.',error); }
   }
   private buildSky() {
@@ -465,26 +477,18 @@ export class World {
     this.quality=high;
     this.crowd.setQuality(high);
     // Both presets keep grounded lighting; low reduces shadow resolution and pixel cost.
+    // A new shadow target needs no shader change. Texture anisotropy is deliberately left alone:
+    // changing it re-uploads every texture and recompiles every material, a 1.4 s freeze.
     const size = Math.min(high ? 4096 : 2048, this.renderer.capabilities.maxTextureSize);
     this.sun.shadow.mapSize.setScalar(size);
     this.sun.shadow.map?.dispose(); this.sun.shadow.map = null;
     this.renderer.shadowMap.needsUpdate = true;
-    const anisotropy = high ? this.maxAnisotropy : Math.min(4, this.maxAnisotropy);
-    this.surfaces.setAnisotropy(anisotropy);
-    setTextureQuality(this.scene, anisotropy);
-    this.ground.texture.anisotropy = anisotropy; this.ground.texture.needsUpdate = true;
-    this.scene.traverse(object => {
-      if (object instanceof THREE.Mesh) {
-        const materials=Array.isArray(object.material)?object.material:[object.material];
-        materials.forEach(m=>m.needsUpdate=true);
-      }
-    });
     this.resize();
-    this.warmCloud();
   }
   resize() {
     const width=Math.max(1,this.renderer.domElement.parentElement!.clientWidth);
     const height=Math.max(1,this.renderer.domElement.parentElement!.clientHeight);
+    this.viewWidth=width;this.viewHeight=height;
     // Up to native 2x Retina detail, with a bounded framebuffer on very large displays.
     const budget = this.quality ? 8_294_400 : 2_073_600;
     const ratio = Math.min(window.devicePixelRatio || 1, this.quality ? 2 : 1, Math.sqrt(budget / (width * height)));
@@ -502,13 +506,17 @@ export class World {
     this.falls=[];this.failureStarted=false;
     this.vehicle?.reset(); this.driver?.reset(); this.friend?.reset(); this.yard?.reset(); this.yardWorld?.reset(); this.yardWalkers?.reset(); this.crowd.reset();
     this.smokeDebt=0; this.trackDebt=0;
+    // Flush pending skid marks before a venue switch replaces this.ground.
+    if(this.groundDirty){this.ground.texture.needsUpdate=true;this.groundDirty=false;}
+    this.groundUploadDebt=0;
     this.previousTracks=[null,null];
     this.smoke.forEach(p=>{p.life=0;p.sprite.visible=false;});
   }
+  /** Writes into a shared scratch vector: copy or read it before the next call. */
   private rearPosition(state: CarState, side: number) {
     const contact = this.vehicle?.rearContacts[side > 0 ? 0 : 1];
     const x = contact?.x ?? side * 0.71, z = contact?.z ?? -1.24;
-    return new THREE.Vector3(state.x + Math.cos(state.yaw) * x + Math.sin(state.yaw) * z, 0.16,
+    return this.rearScratch.set(state.x + Math.cos(state.yaw) * x + Math.sin(state.yaw) * z, 0.16,
       state.z - Math.sin(state.yaw) * x + Math.cos(state.yaw) * z);
   }
   update(state: CarState, dt: number, menu: boolean, reducedMotion: boolean) {
@@ -551,21 +559,26 @@ export class World {
     this.trackDebt+=dt;
     if(this.trackDebt>1/15) {
       this.trackDebt=0;
+      const extent=boundaryExtents(venueById(this.selectedVenue).boundary);
       for(let i=0;i<2;i++) {
         const p=this.rearPosition(state,i?1:-1);
-        const extent=boundaryExtents(venueById(this.selectedVenue).boundary);
-        const current=new THREE.Vector2((p.x/extent.halfWidth+1)*1024, (p.z/extent.halfLength+1)*1024);
+        const cx=(p.x/extent.halfWidth+1)*1024, cy=(p.z/extent.halfLength+1)*1024;
         const last=this.previousTracks[i];
-        if(emission&&last&&last.distanceTo(current)<80) {
+        if(emission&&last&&Math.hypot(last.x-cx,last.y-cy)<80) {
           const ctx=this.ground.ctx;
           ctx.strokeStyle='rgba(20,23,21,.24)';ctx.lineWidth=7;ctx.lineCap='round';
-          ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(current.x,current.y);ctx.stroke();
-          this.ground.texture.needsUpdate=true;
+          ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(cx,cy);ctx.stroke();
+          this.groundDirty=true;
         }
-        this.previousTracks[i]=current;
+        if(last)last.set(cx,cy);else this.previousTracks[i]=new THREE.Vector2(cx,cy);
       }
     }
-    const width=this.renderer.domElement.clientWidth, height=this.renderer.domElement.clientHeight;
+    // Strokes land on the canvas at 15 Hz; the GPU copy is batched so it does not stall frames.
+    this.groundUploadDebt+=dt;
+    if(this.groundDirty&&this.groundUploadDebt>=GROUND_UPLOAD_INTERVAL) {
+      this.ground.texture.needsUpdate=true;this.groundDirty=false;this.groundUploadDebt=0;
+    }
+    const width=this.viewWidth, height=this.viewHeight;
     if(menu) {
       const angle=0.67+(reducedMotion?0:Math.sin(this.elapsed*.08)*.11);
       const narrow=width<760;

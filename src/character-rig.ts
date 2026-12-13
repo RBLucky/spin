@@ -257,12 +257,17 @@ export class CharacterRig {
     }
   }
 
-  /** Two-bone IK with a pole target: anchors hands/feet without changing bone lengths. */
-  limb(start: string, middle: string, end: string, goal: Point, pole: Point) {
+  /** Two-bone IK with a pole target: anchors hands/feet without changing bone lengths.
+   * soft (a fraction of the limb's length, 0 = off) eases the last stretch of reach
+   * so a limb straightening quickly doesn't snap its elbow or knee. */
+  limb(start: string, middle: string, end: string, goal: Point, pole: Point, soft=0) {
     const a = this.position(start), b = this.position(middle), c = this.position(end);
     const l1 = a.distanceTo(b), l2 = b.distanceTo(c);
     const target = new THREE.Vector3(...goal), axis = target.clone().sub(a);
-    const distance = THREE.MathUtils.clamp(axis.length(), Math.abs(l1 - l2) + .0001, l1 + l2 - .0001);
+    let reach = axis.length();
+    const knee = (l1 + l2) * (1 - soft), band = (l1 + l2) * soft;
+    if (soft > 0 && reach > knee) reach = knee + band * (1 - Math.exp(-(reach - knee) / band));
+    const distance = THREE.MathUtils.clamp(reach, Math.abs(l1 - l2) + .0001, l1 + l2 - .0001);
     axis.normalize();
     const bend = new THREE.Vector3(...pole).sub(a);
     bend.addScaledVector(axis, -bend.dot(axis));
@@ -402,9 +407,10 @@ export function bakeCharacter(rig: CharacterRig): THREE.Mesh[] {
     const toRoot = inverse.clone().multiply(object.matrixWorld);
     const point = new THREE.Vector3(), normal = new THREE.Vector3();
     const skin = new THREE.Matrix4(), joint = new THREE.Matrix4(), normalMatrix = new THREE.Matrix3();
+    const sourcePositions = object.geometry.getAttribute('position'), sourceNormals = object.geometry.getAttribute('normal');
+    // Morph targets need the full per-vertex path; otherwise reuse the skin matrix built for the normal.
+    const morphed = (object.geometry.morphAttributes.position?.length ?? 0) > 0;
     for (let i = 0; i < positions.count; i++) {
-      object.getVertexPosition(i, point).applyMatrix4(toRoot);
-      positions.setXYZ(i, point.x, point.y, point.z);
       skin.elements.fill(0);
       for (let k = 0; k < 4; k++) {
         joint.fromArray(boneMatrices, indices.getComponent(i, k) * 16);
@@ -412,8 +418,11 @@ export function bakeCharacter(rig: CharacterRig): THREE.Mesh[] {
         for (let j = 0; j < 16; j++) skin.elements[j] += joint.elements[j] * weight;
       }
       skin.premultiply(object.bindMatrixInverse).multiply(object.bindMatrix).premultiply(toRoot);
+      if (morphed) object.getVertexPosition(i, point).applyMatrix4(toRoot);
+      else point.fromBufferAttribute(sourcePositions, i).applyMatrix4(skin);
+      positions.setXYZ(i, point.x, point.y, point.z);
       normalMatrix.getNormalMatrix(skin);
-      normal.fromBufferAttribute(object.geometry.getAttribute('normal'), i).applyMatrix3(normalMatrix).normalize();
+      normal.fromBufferAttribute(sourceNormals, i).applyMatrix3(normalMatrix).normalize();
       normals.setXYZ(i, normal.x, normal.y, normal.z);
     }
     geometry.deleteAttribute('skinIndex'); geometry.deleteAttribute('skinWeight');

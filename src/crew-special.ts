@@ -16,6 +16,9 @@ export function runnerWindow(index: number) {
   // The finale walks back from the front of the car under full smoke.
   return {leave:2,land:3,returnAt:index===4?9.2:end-2.5,attachAt:index===4?9.6:end-1.5};
 }
+/** Extra seconds a front pickup holds the show at the climb-in, so the climb
+ * over the bonnet and back through the window plays at a human pace. */
+export const BONNET_HOLD = 9.1;
 export const SPECIAL_INTERVAL = 1000;
 // Four-second acceleration to 36 km/h; reserve the full twenty-metre corridor.
 export const SPECIAL_LAUNCH = { at:12, acceleration:2.5, distance:20, speed:10 } as const;
@@ -24,6 +27,14 @@ export const SPECIAL_LAUNCH = { at:12, acceleration:2.5, distance:20, speed:10 }
 export interface SpecialRunner {
   show: number; active: boolean; exposed: boolean; hold: boolean; home: boolean;
   x: number; z: number; yaw: number; speed: number; phase: number;
+  /** Waiting out of walking range, and the 0–1 blend into the on-the-spot dance. */
+  dancing: boolean; groove: number;
+  /** Hopped in through the window of a moving car; the climb-in follows. */
+  aboard: boolean;
+  /** Front pickup: mount the bonnet, then follow the window route back inside. */
+  bonnet: boolean;
+  /** Seconds of the bonnet climb spent while the show holds at the climb-in. */
+  climb: number;
 }
 export interface CrewSpecial {
   active: boolean; index: number; elapsed: number; nextScore: number;
@@ -34,7 +45,7 @@ export interface CrewSpecial {
 export const createCrewSpecial = (): CrewSpecial => ({
   active:false,index:0,elapsed:0,nextScore:SPECIAL_INTERVAL,queued:0,started:0,completed:0,cooldown:0,
   originX:0,originZ:0,yaw:0,vx:0,vz:0,
-  foot:{show:-1,active:false,exposed:false,hold:false,home:false,x:0,z:0,yaw:0,speed:0,phase:0},
+  foot:{show:-1,active:false,exposed:false,hold:false,home:false,x:0,z:0,yaw:0,speed:0,phase:0,dancing:false,groove:0,aboard:false,bonnet:false,climb:0},
 });
 export const specialLocked = (s: CarState) => s.special.active && s.special.index === 4;
 const smooth = (t: number, a: number, b: number) => {
@@ -70,11 +81,13 @@ export function stepCrewSpecial(s: CarState, dt: number, drifting: boolean, rema
   }
   if(p.active) {
     const end=CREW_SPECIALS[p.index].seconds,w=runnerWindow(p.index);
-    // The friend steps off, and climbs back in, only beside a slow car; the show waits
-    // for both. Walking back they keep moving, instead of being pulled into the car.
-    const at=p.elapsed<=w.leave?w.leave:w.returnAt;
-    const cap=p.foot.hold&&p.elapsed<=at&&remaining>end-at+.25?at:end;
-    p.elapsed=Math.min(cap,p.elapsed+dt);
+    // The friend steps off on cue. The show waits at the climb-in until they have
+    // hopped in at the door, so a car out of range leaves them on foot.
+    const cap=p.foot.hold&&p.elapsed<=w.returnAt&&remaining>end-w.returnAt+.25?w.returnAt:end;
+    // A front pickup also waits while the friend climbs over the bonnet.
+    const climbing=p.foot.bonnet&&p.foot.climb<BONNET_HOLD
+      &&remaining>BONNET_HOLD-p.foot.climb+end-w.returnAt+.25;
+    if(!climbing)p.elapsed=Math.min(cap,p.elapsed+dt);
     if(p.elapsed>=end) {
       p.active=false;p.completed++;p.cooldown=1;
       s.streetCred+=CREW_SPECIALS[p.index].cred;

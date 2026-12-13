@@ -16,13 +16,12 @@ const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'
 const preview=process.argv[2];
 
 const CITY={title:'City Kit (Suburban) 2.0',author:'Kenney (www.kenney.nl)',license:'CC0-1.0',url:'https://kenney.nl/assets/city-kit-suburban'};
-const NATURE={title:'Nature Kit 2.1',author:'Kenney (www.kenney.nl)',license:'CC0-1.0',url:'https://kenney.nl/assets/nature-kit'};
 const ACACIA={title:'Acacia',author:'Poly by Google',license:'CC-BY-3.0',url:'https://poly.pizza/m/0j86RMO4kQC'};
 /** `triangles` caps the shipped mesh: about 1,000 houses and 380 trees share the Yard's budget. */
 const MODELS=[
  // building-type-q is left out: its facade is mostly dark cladding, which ignores the plot wall colour.
  ...['c','h','i','m'].map(k=>({id:`house-${k}`,dir:'yard-houses',file:`building-type-${k}.glb`,ref:CITY,kind:'house',triangles:360})),
- ...['tree_default','tree_oak','tree_detailed'].map(t=>({id:t.replace('_','-'),dir:'yard-trees',file:`${t}.glb`,ref:NATURE,kind:'tree',triangles:400})),
+ // Broadleaf trees are textured Quaternius models now: scripts/build-yard-trees.mjs.
  {id:'acacia',dir:'yard-trees',file:'acacia.glb',ref:ACACIA,kind:'tree',triangles:700},
 ];
 /** Parts the runtime tints per instance stay white. */

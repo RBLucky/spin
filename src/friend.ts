@@ -4,7 +4,8 @@ import { CharacterRig } from './character-rig.ts';
 import { createCar, type CarState } from './physics.ts';
 import { FRIEND, type FriendState } from './friend-challenge.ts';
 import { poseCrewSpecial } from './crew-special-motion.ts';
-import { CREW_SPECIALS } from './crew-special.ts';
+import { CREW_SPECIALS, BONNET_HOLD } from './crew-special.ts';
+import { MOUNT_SECONDS, bonnetSupport, poseBonnetMount, type Point } from './bonnet-mount.ts';
 import { poseGround, poseStepDown, ease } from './ground-motion.ts';
 import { gaitCycle } from './gait.ts';
 import { groundedShow, runnerWindow, FINALE_DANCE } from './friend-runner.ts';
@@ -13,6 +14,21 @@ import { fitRoofRecliner } from './crew-roof-support.ts';
 type JointPose = { position: THREE.Vector3; quaternion: THREE.Quaternion };
 const smooth = (t: number, a: number, b: number) => ease((t-a)/(b-a));
 const up = new THREE.Vector3(0,1,0);
+// Front pickup: seconds to climb from the bumper onto the bonnet, and the
+// bonnet-route pose (a crouch on the wing) where the window climb begins.
+const BONNET_MOUNT=MOUNT_SECONDS,BONNET_CROUCH=.84;
+// The route swings each leg over the front wing between these poses; spend
+// SWING_PACE times as long there so the shoe and knee move at a human speed.
+const SWING=[.36,.78] as const,SWING_PACE=2.8;
+/** Bonnet-route pose for 0–1 progress back from the wing crouch to the seat. */
+function routePose(r:number) {
+  const top=BONNET_CROUCH-SWING[1],band=(SWING[1]-SWING[0])*SWING_PACE,rest=SWING[0];
+  let time=r*(top+band+rest);
+  if(time<top)return BONNET_CROUCH-time;
+  time-=top;
+  if(time<band)return SWING[1]-time/SWING_PACE;
+  return Math.max(0,SWING[0]-(time-band));
+}
 
 // Transfer timeline in seconds: climb out, step off the sill, then walk at a
 // natural pace. Entering plays the same timeline in reverse.
@@ -61,6 +77,8 @@ export class FriendRig {
   private roofFits = new WeakMap<THREE.Object3D,number>();
   private runner = new THREE.Vector3();
   private runnerTime = -1;
+  // Where they stepped off a grounded show, so a moving car doesn't carry them.
+  private release = { show: -1, origin: new THREE.Vector3(), rotation: new THREE.Quaternion() };
 
   constructor(model: THREE.Object3D, danceModel=model) {
     this.root.name='Crew friend';
@@ -130,7 +148,7 @@ export class FriendRig {
   }
   reset() {
     this.clock=0;this.waitClock=0;this.previousPhase='seated';this.pickup=[];this.waiting=[];
-    this.rings.visible=false;this.performer.reset();this.runnerTime=-1;
+    this.rings.visible=false;this.performer.reset();this.runnerTime=-1;this.release.show=-1;
   }
 
   /** The simulation owns the runner's world position, heading, speed and gait
@@ -148,6 +166,14 @@ export class FriendRig {
     const speed=foot.speed/scale.y;
     const rig=this.performer.rig,hip=rig.position('Pelvis');
     const attachedOrigin=this.socket!.localToWorld(new THREE.Vector3(-hip.x,0,hip.z));
+    const rotation=this.socket!.getWorldQuaternion(new THREE.Quaternion());
+    // Stepping off a moving car: blend from where they let go, not from a door
+    // that keeps driving away. Boarding blends to the live door again.
+    if(t<returnAt) {
+      if(this.release.show!==p.started)
+        Object.assign(this.release,{show:p.started,origin:attachedOrigin.clone(),rotation:rotation.clone()});
+      attachedOrigin.copy(this.release.origin);rotation.copy(this.release.rotation);
+    }
     rig.moveHips([0,hip.y,0]);
     const attached=this.snapshot();
     // Release the rail into a quiet landing stance before starting the arm swing.
@@ -167,13 +193,52 @@ export class FriendRig {
         *(1-smooth(t,FINALE_DANCE.to-.3,FINALE_DANCE.to))*(1-Math.min(1,foot.speed/.6));
       if(dancing>0){const walking=this.snapshot();this.dance(t-FINALE_DANCE.from);this.blend(walking,dancing);}
     }
+    // Left behind by a car out of walking range: dance on the spot for the crowd.
+    const groove=foot.groove*(1-Math.min(1,foot.speed/.6));
+    if(groove>0){const walking=this.snapshot();this.dance(s.time);this.blend(walking,groove);}
     this.blend(attached,weight);
-    const rotation=this.socket!.getWorldQuaternion(new THREE.Quaternion());
     rotation.slerp(new THREE.Quaternion().setFromAxisAngle(up,foot.yaw),weight);
     this.root.position.copy(attachedOrigin).lerp(this.runner,weight);
     this.root.quaternion.copy(rotation);
     this.root.scale.set(-scale.x,scale.y,scale.z);
     this.root.updateMatrixWorld(true);
+  }
+
+  /** Front pickup: step up from the ground onto the bonnet, then run the bonnet
+   * route in reverse, back through the passenger window and into the seat. */
+  private bonnetClimb(s:CarState,seated:JointPose[]) {
+    const p=s.special,t=p.elapsed,foot=p.foot,end=CREW_SPECIALS[p.index].seconds;
+    const {returnAt}=runnerWindow(p.index),rig=this.performer.rig;
+    // Climb time runs on while the show holds at the climb-in, then with the show.
+    const u=foot.climb+Math.max(0,t-returnAt),routeEnd=BONNET_HOLD+end-returnAt-.3;
+    this.runnerTime=t;
+    this.idle.phase='perched';this.idle.hold=0;this.performer.routine=4;
+    this.idle.pose=routePose(THREE.MathUtils.clamp((u-BONNET_MOUNT)/(routeEnd-BONNET_MOUNT),0,1));
+    this.performer.update(this.idle,true,4);
+    if(u>=BONNET_MOUNT){this.blend(seated,1-smooth(t,end-.3,end));this.carFrame();return;}
+    const route=this.snapshot(),at=(n:string)=>rig.position(n).toArray() as Point;
+    const target={hips:at('Pelvis'),lf:at('LFoot'),rf:at('RFoot'),lh:at('LHand'),rh:at('RHand')};
+    // Where they stood at the bumper and which way they faced, in the car frame.
+    this.carFrame();
+    const here=this.root.worldToLocal(new THREE.Vector3(foot.x,0,foot.z));
+    const ahead=this.root.worldToLocal(new THREE.Vector3(foot.x+Math.sin(foot.yaw),0,foot.z+Math.cos(foot.yaw))).sub(here);
+    const yaw=Math.atan2(ahead.x,ahead.z);
+    // Pose in the unmirrored local frame like every other path: the car frame's
+    // mirror flips the cross products the IK, torso and foot-roll solvers rely on.
+    this.local();
+    const standing=(pose:()=>void)=>{
+      pose();const hip=rig.position('Pelvis');
+      rig.moveHips([here.x,hip.y+here.y,here.z]);rig.turn('Pelvis',[0,1,0],yaw);rig.finishPose();
+    };
+    // Start exactly as they stood on the ground, then climb.
+    standing(()=>poseGround(rig,foot.phase,0));
+    const ground=this.snapshot();
+    poseBonnetMount(rig,u,bonnetSupport(this.socket!),{x:here.x,y:here.y,z:here.z},yaw,target);
+    this.blend(ground,smooth(u,0,.3));
+    if(foot.groove>0){const climbing=this.snapshot();standing(()=>this.dance(s.time));this.blend(climbing,foot.groove);}
+    // Settle into the route's own crouch so the window climb starts seamlessly.
+    this.blend(route,1-smooth(u,BONNET_MOUNT-.3,BONNET_MOUNT));
+    this.carFrame();
   }
 
   update(s: CarState, dt: number, menu: boolean) {
@@ -194,6 +259,7 @@ export class FriendRig {
       // Match the seat during the first grip key only. Blending the entire
       // window climb against sitting sweeps the forearms through each other.
       this.blend(seated,smooth(t,0,.153)*(1-smooth(t,end-.153,end)));
+      if(grounded&&s.special.foot.bonnet&&t>returnAt){this.bonnetClimb(s,seated);return;}
       this.specialGround(s);
       if(this.runnerTime<0||!grounded)this.carFrame();
       return;

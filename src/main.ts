@@ -760,6 +760,7 @@ try {
   $('start-label').textContent = 'LOADING GAME…';
   void world.ready.then(() => {
     if (contextLost) return;
+    audio.prepare();
     graphicsReady = true;
     $<HTMLSelectElement>('car-select').disabled = false;
     $<HTMLSelectElement>('venue-select').disabled = false;

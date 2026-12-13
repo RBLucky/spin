@@ -167,9 +167,12 @@ export class DriverRig {
     for (const [side,hand,foot] of [['L',left,mix(a.lf,b.lf,t)],['R',right,mix(a.rf,b.rf,t)]] as const) {
       const s = side === 'L' ? 1 : -1;
       const brace = THREE.MathUtils.smoothstep(p, 0, .18);
+      // On the bonnet route the hand sweeps up to the sill through the rising
+      // pole; keep the elbow pointing down meanwhile so its bend never flips.
+      const dip = this.routine===4 ? Math.sin(Math.PI*brace)*.18 : 0;
       this.rig.limb(`${side}UpperArm`,`${side}Forearm`,`${side}Hand`,hand,
         [hips[0]+s*.43*Math.cos(turn)+.28*Math.sin(turn),
-          hips[1]+.23+brace*.35,hips[2]+.28*Math.cos(turn)-s*.43*Math.sin(turn)]);
+          hips[1]+.23+brace*.35-dip,hips[2]+.28*Math.cos(turn)-s*.43*Math.sin(turn)]);
       // Flatten the supporting palms across the sill instead of pointing fingers
       // down through the door. Blend from the wheel grip during the initial brace.
       const wrist = this.rig.position(`${side}Hand`);
