@@ -5,7 +5,7 @@ import { BILLS_BOUNDARY, BILLS_ISLANDS } from './venue-layout.ts';
 import { buildTyreWalls } from './venue-tyres.ts';
 
 import { buildSkyline } from './showground-district.ts';
-import { paintVenueSign } from './madbull.ts';
+import { paintVenueSign, SHOWGROUND_TAGLINE } from './madbull.ts';
 import { buildShowground, hospitality, gallery } from './showground.ts';
 export { paintVenueSign };
 
@@ -36,7 +36,7 @@ export function buildBillsAndSmoke(surfaces: VenueSurfaces, rubber: THREE.Textur
     let mat=mats.get(key);
     if(!mat){mat=new THREE.MeshStandardMaterial({map:paint(title,subtitle,'#101222','#ffbd57'),roughness:.8});mats.set(key,mat);}
     // Tile wide fascias so the calf and wordmark retain their proportions.
-    const panels=Math.max(1,Math.round(w/(4*h)));
+    const panels=title===SHOWGROUND_TAGLINE?1:Math.max(1,Math.round(w/(4*h)));
     if(mat.map && mat.map.wrapS!==THREE.RepeatWrapping){
       mat.map.wrapS=THREE.RepeatWrapping;mat.map.needsUpdate=true;
     }
@@ -119,7 +119,8 @@ export function buildBillsAndSmoke(surfaces: VenueSurfaces, rubber: THREE.Textur
       for(const px of [-16,-8,0,8,16])box(stand,[.12,.5+row*.45,.12],[px,(.5+row*.45)/2,row*1.4],steel);
     }
     box(stand,[36,1.48,.24],[0,7.2,-2.56],ink);
-    for(const dx of [-12,0,12])sign(stand,dx?'MADBULL':'BILL$ N SMOKE',dx?'SMALL MOUTHS. BIG MARGINS.':'BIG SHOW. SMALL PRINT.',10.7,1.28,[dx,7.2,-2.7],Math.PI);
+    sign(stand,SHOWGROUND_TAGLINE,'',22,1.28,[0,7.2,-2.7],Math.PI);
+    for(const dx of [-14.5,14.5])sign(stand,'MADBULL','SMALL MOUTHS. BIG MARGINS.',5.5,1.28,[dx,7.2,-2.7],Math.PI);
     root.add(stand);
   }
 

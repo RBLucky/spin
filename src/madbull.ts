@@ -4,6 +4,7 @@ import { boundaryExtents } from './collision.ts';
 import { BILLS_BOUNDARY, BILLS_OBSTACLES } from './venue-layout.ts';
 
 const ink='#101222',coral='#ff453d',gold='#ffbd57',paper='#fff3dc';
+export const SHOWGROUND_TAGLINE='Smoke Wheels Not Drugs';
 type Pen=CanvasRenderingContext2D;
 function lettering(g:Pen,text:string,x:number,y:number,w:number,h:number,color:string){
   g.save();g.translate(x,y);g.transform(1,0,-.16,1,0,0);
@@ -20,6 +21,19 @@ function lettering(g:Pen,text:string,x:number,y:number,w:number,h:number,color:s
 export function paintVenueSign(title:string,sub:string,background=ink,accent=gold){
   const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=256;
   const g=canvas.getContext('2d')!;
+  if(title===SHOWGROUND_TAGLINE){
+    // One continuous fascia across the stand, framed by the racing stripes.
+    canvas.height=64;
+    g.fillStyle=background;g.fillRect(0,0,1024,64);
+    g.transform(1,0,-.16,1,5,0);
+    for(const x of [8,954])for(let i=0;i<3;i++){
+      g.fillStyle=i===1?accent:coral;
+      g.fillRect(x+i*23,0,16,64);
+    }
+    g.resetTransform();
+    lettering(g,title.toUpperCase(),512,32,836,46,paper);
+    return canvasMap(canvas);
+  }
   g.fillStyle=background;g.fillRect(0,0,1024,256);
   g.fillStyle=coral;
   for(let i=0;i<3;i++){g.save();g.translate(977+i*26,0);g.transform(1,0,-.26,1,0,0);g.fillRect(0,0,14,256);g.restore();}
@@ -106,7 +120,7 @@ export class LiveBoard {
       lettering(g,value.padStart(5,'0'),552,216,448,118,gold);
       lettering(g,'×'+combo,880,216,146,96,coral);
     }else lettering(g,'MADBULL',636,210,606,113,gold);
-    lettering(g,score>0?'CROWD SCORE     /     LIVE':'BIG SHOW. SMALL PRINT.',630,330,603,39,paper);
+    lettering(g,score>0?'CROWD SCORE     /     LIVE':SHOWGROUND_TAGLINE.toUpperCase(),630,330,603,39,paper);
     g.fillStyle='#0003';for(let i=0;i<384;i+=5)g.fillRect(0,i,1024,1);
     this.map.needsUpdate=true;
   }

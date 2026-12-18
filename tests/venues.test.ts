@@ -180,6 +180,14 @@ test('geometry and signs match the layout without circular scenery',()=>{
     assert.ok(Math.abs((solid.geometry as any).parameters.width-obstacle.halfWidth*2)<1e-6);
   }
   assert.equal(new Set(signs).size,signs.length);assert.ok(signs.length<15);
+  const stands=scene.getObjectsByProperty('name','Fenced spectator grandstand');
+  assert.equal(stands.length,4);
+  for(const stand of stands){
+    const banner=stand.getObjectByName('Sign / Smoke Wheels Not Drugs') as Mesh;
+    assert.ok(banner);
+    const uv=banner.geometry.getAttribute('uv');
+    assert.equal(Math.max(...Array.from({length:uv.count},(_,i)=>uv.getX(i))),1);
+  }
   assert.ok(!signs.some(s=>/50[×x]|markup/i.test(s)));
   assert.ok(scene.getObjectByName('Spectator mesh fencing'));
   assert.ok(scene.getObjectByName('Bill$ N Smoke / tyre walls'));
