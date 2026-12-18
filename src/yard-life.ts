@@ -8,6 +8,7 @@ import { YardActor } from './yard-actor';
 export class YardLife {
   readonly root = new THREE.Group();
   private actors: YardActor[] = [];
+  readonly apartments=new Map<string,THREE.Object3D>();
   static async load(anisotropy: number) {
     const yard = new YardLife();
     yard.root.name = 'Authored neighbourhood';
@@ -27,6 +28,7 @@ export class YardLife {
           const actor=new YardActor(model,placement.id==='nathan',placement.x,placement.z,placement.yaw);
           yard.actors.push(actor);yard.root.add(actor.root);
         } else {
+          if(placement.id.startsWith('apartments-'))yard.apartments.set(placement.id,model);
           const root = clone(model);
           root.position.set(placement.x,0,placement.z);
           root.rotation.y=placement.yaw;

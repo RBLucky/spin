@@ -31,7 +31,18 @@ export const BILLS_ISLANDS: readonly Obstacle[] = [
   {id:'madbull-island-west',x:-55,z:-16,yaw:0,halfWidth:2.2,halfLength:3.4},
   {id:'madbull-island-east',x:55,z:18,yaw:.18,halfWidth:2.2,halfLength:3.4},
 ];
-export const BILLS_OBSTACLES: readonly Obstacle[] = [...BILLS_TYRE_WALLS,...BILLS_ISLANDS];
+// Each booth shares its track-facing side with a divider. The rear and
+// returns use the same tyre diameter as the physical wall.
+export const MARSHAL_POSTS: Obstacle[] = [-1,1].flatMap(side=>[-1,1].map(end=>({
+  id:`post-${side}-${end}`, x:side*35.86, z:side*(end===1?15:-5),
+  yaw:0,halfWidth:1.24,halfLength:3.1,
+})));
+export const POST_WALLS = MARSHAL_POSTS.flatMap(({id,x,z})=>{
+  const offset=.62*Math.sign(x);
+  return [wall(id+'-rear',x+offset,z-3.1,x+offset,z+3.1),
+    ...[-2.48,2.48].map(d=>wall(id+d,x-2*offset,z+d,x,z+d))];
+});
+export const BILLS_OBSTACLES: readonly Obstacle[] = [...BILLS_TYRE_WALLS,...BILLS_ISLANDS,...MARSHAL_POSTS];
 
 /** Tyres sit outside the playable half-planes, so contact and visible inner faces coincide. */
 export const BILLS_PERIMETER = boundaryEdges(BILLS_BOUNDARY).map((edge,i)=>
@@ -39,8 +50,13 @@ export const BILLS_PERIMETER = boundaryEdges(BILLS_BOUNDARY).map((edge,i)=>
     edge.b.x-edge.nx*.62,edge.b.z-edge.nz*.62));
 
 export function billsSpectator(id:number,count:number) {
-  // Distribute people along the straight long sides, at human scale and behind the fence.
-  const side=id%2===0?1:-1,slot=Math.floor(id/2),columns=Math.ceil(count/6);
-  return {x:-61+(slot%columns)/(columns-1)*122,z:side*(48.5+Math.floor(slot/columns)*.85),
-    yaw:side>0?Math.PI:0};
+  const side=id%2===0?1:-1;
+  if(id<144){
+    const slot=Math.floor(id/2);
+    return {x:-61+slot*122/71,z:side*48.6,yaw:side>0?Math.PI:0,y:0};
+  }
+  const seat=Math.floor((id-144)/4),row=seat%6;
+  const columns=Math.ceil((count-144)/24);
+  const x=(id%4<2?-43:43)+(Math.floor(seat/6)+.5)*32/columns-16+(row%2?.44:-.44);
+  return {x,z:side*(54+row*1.4),y:.47+row*.45,yaw:side>0?Math.PI:0};
 }

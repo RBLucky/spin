@@ -1,3 +1,4 @@
+import { bullMark } from './bull-mark';
 import './style.css';
 import { drivingHUD, DrivingHUD } from './driving-hud';
 import { perchSafety, type ControlSource } from './feedback';
@@ -168,7 +169,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
     <span class="eyebrow">THE WORLD OF SPIN / STORY DIRECTION</span>
     <h2 id="story-title">FOLLOW<br>THE MONEY.</h2>
     <p class="story-lead">Petrol. Prepaid. Tyres. Three debit orders in a trench coat. You want room to breathe. MadBull would like to sponsor the air.</p>
-    <div class="story-brand"><strong>MADBULL</strong><p>Baby food. Big money.</p>
+    <div class="story-brand"><strong>${bullMark}MADBULL</strong><p>Baby food. Big money.</p>
       <p>The galaxy's leading marketers sell baby food. Product development has a blender. Marketing has a space programme. They call spinning a growth opportunity. Your tyres call it Sunday.</p></div>
     <p>Whale-sized money. One deal funds the circuit; one withdrawal leaves everyone looking for petrol money. The press release calls this community investment. Small mouths. Big margins.</p>
     <div class="tip"><strong>BILL$ N SMOKE</strong><p>Big show. Small print. MadBull brought baby food and a hospitality budget larger than your bond. Your tyres are now a marketing expense.</p></div>
@@ -759,9 +760,15 @@ try {
   });
   $('start-label').textContent = 'LOADING GAME…';
   void world.ready.then(() => {
-    if (contextLost) return;
+    if (contextLost || $('launch-status').dataset.state === 'error') return;
     audio.prepare();
+    $('launch-status').textContent = '03 / SETTING UP THE YARD';
+  }, () => { /* Reported by the settled handler below. */ });
+  // The world stays hidden until it has settled, so nothing visibly pops in.
+  void world.settled.then(() => {
+    if (contextLost) return;
     graphicsReady = true;
+    document.body.classList.add('world-ready');
     $<HTMLSelectElement>('car-select').disabled = false;
     $<HTMLSelectElement>('venue-select').disabled = false;
     updateVenueUI();

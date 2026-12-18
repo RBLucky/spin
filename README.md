@@ -2,6 +2,8 @@
 
 A South African car-spinning browser prototype built with TypeScript, Three.js and Vite. Choose an authored E30, E36, BMW 2002 Turbo Special, E34 or Pandem E30, choose The Yard or the MadBull-sponsored Bill$ N Smoke showground and win the crowd through slides, reversible stunts and a friend dance-circle challenge.
 
+See the [AAA quality review and development roadmap](docs/AAA-ROADMAP.md) for the gameplay benchmarks, screenshots, proposed milestones and progress checklist.
+
 ## Run locally
 
 Requires Node 22.13+ (Node 24 recommended).
@@ -21,9 +23,9 @@ Open the Vite URL, normally http://127.0.0.1:5173. `dist/` is a static site; no 
 Use **WHERE WE SPIN** in the main menu to switch venues before a run:
 
 - **The Yard:** “Big noise. Small change.” The independent neighbourhood venue. Advice comes standard.
-- **Bill$ N Smoke:** “Big show. Small print.” A reference-led, non-circular showground with exactly four times the former asphalt area (12,868 m²). Long straights and clipped corners enclose six internal tyre-wall runs and two sponsor islands, with broad connecting lanes and an open centre. Red-and-white barriers, spectator mesh fencing, covered stands, low buildings and Highveld surroundings frame MadBull's hospitality balcony, giant baby-food jar and spoon. The minimap follows the actual outline and obstacles.
+- **Bill$ N Smoke:** “Big show. Small print.” MadBull’s flagship showground. Four shared-feed screens display crowd score and multiplier above the hospitality decks and grandstands. Inside the ring, two camera operators and two flag marshals work from protected tyre bays and duck as the car approaches. The angry calf with its golden pacifier and the racing stripes are painted under the rubber layer. The 12,868 m² asphalt footprint retains the centre circle and both cross-arena passages. The minimap includes the staff bays.
 
-Both venues support every car, session, crew routine and COOKED consequence. Switching resets the car and actors, retains paint and uses a separate rubber-mark texture; restarting or returning to the menu keeps the selected location. Bill$ N Smoke is constructed once on first selection and cached. Spectators and security relocate behind its perimeter; the Yard's scanned props and colliders stay with the Yard. Tyre walls begin with a fitted fallback and stream the local scanned tyre into matching placements.
+Both venues support every car, session, crew routine and COOKED consequence. Switching resets the car and actors, retains paint and uses a separate rubber-mark texture; restarting or returning to the menu keeps the selected location. Bill$ N Smoke is constructed once on first selection and cached. Spectators and security relocate behind its perimeter; the Yard's scanned props and colliders stay with the Yard. Tyre walls stream detailed scans near the camera and use matching low-detail stacks at distance.
 
 **Money is the eventual story's central theme. MadBull** sells baby food but controls attention and opportunity through galaxy-class marketing and whale-sized capital. Open **FOLLOW THE MONEY** in the menu for the dossier. [Story direction](docs/STORY.md) records the premise and proposed future chapters.
 

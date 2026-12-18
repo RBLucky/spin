@@ -21,14 +21,19 @@ import { YardLife } from './yard-life';
 import { YardWorld, paintYardEarth, YARD_CAR_MODELS, YARD_SCENERY_MODELS, type YardCarModel, type YardSceneryModel } from './yard-world';
 import { YardWalkers, splitCitizens } from './yard-walkers';
 import { FallMotion } from './fall-motion';
-import { boundaryExtents, type Obstacle } from './collision';
+import { boundaryExtents, solidClearance, type Obstacle } from './collision';
+import { LiveBoard, paintRing } from './madbull';
+import { districtLayout, districtTrees, marketGround, MARKET_BLOCKS, addApartments } from './showground-district';
+import { EventCrew } from './event-crew';
 import { buildBillsAndSmoke } from './venue-scene';
-import { replaceTyreFallback } from './venue-tyres';
+import { streamWallDetail } from './venue-tyres';
 import { venueObstacles, venueById, type VenueId } from './venues';
 
 const TAU = Math.PI * 2;
 /** Seconds between ground re-uploads. Each one sends the full 2048² canvas and rebuilds its mipmaps. */
 const GROUND_UPLOAD_INTERVAL = 0.25;
+/** Longest the menu waits for scenery after the car is ready. Slower assets then stream in as before. */
+const SETTLE_CAP_MS = 12_000;
 let seed = 725;
 function random() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
 function groundTexture() {
@@ -59,6 +64,9 @@ function groundTexture() {
 export class World {
   renderer: THREE.WebGLRenderer;
   readonly ready: Promise<void>;
+  /** Everything the opening shot shows: scenery, cast, lighting and compiled shaders. Capped, so it always resolves once `ready` does. */
+  readonly settled: Promise<void>;
+  private backgroundLoads: Promise<unknown>[] = [];
   private surfaces: Surfaces;
   private sky = new Sky();
   private sun = new THREE.DirectionalLight(0xffebd2, 3.1);
@@ -76,10 +84,20 @@ export class World {
   private sharedObstacles: Obstacle[] = [];
   private yardVenue = new THREE.Group();
   private billsVenue?: THREE.Group;
+  private board?: LiveBoard;
+  private wallDetail?: ReturnType<typeof streamWallDetail>;
+  private eventCrew?: EventCrew;
+  private crewSource?: THREE.Object3D;
   selectedVenue: VenueId = 'the-yard';
   private friend?: FriendRig;
   private yard?: YardLife;
   private yardWorld?: YardWorld;
+  private district?: YardWorld;
+  private marketWalkers?: YardWalkers;
+  private sceneryModels: YardSceneryModel[]=[];
+  private trafficModels: YardCarModel[]=[];
+  private citizens: THREE.Object3D[]=[];
+  private earth = paintYardEarth();
   private yardWalkers?: YardWalkers;
   friendStatus: 'idle' | 'loading' | 'ready' | 'error' = 'idle';
   private crowd = new Crowd();
@@ -136,7 +154,7 @@ export class World {
     this.scene.add(this.yardVenue);
     this.batchArena(this.yardVenue); this.buildSmoke();
     // Added after batching so its township chunks stay separately cullable.
-    const earth = paintYardEarth(); earth.anisotropy = this.maxAnisotropy;
+    const earth = this.earth; earth.anisotropy = this.maxAnisotropy;
     this.yardWorld = new YardWorld({ earth, smoke: smokeTexture() });
     this.yardVenue.add(this.yardWorld.root);
     this.scene.add(this.car); this.car.visible = false;
@@ -149,15 +167,26 @@ export class World {
       this.car.visible = true;
       this.warmCloud();
     });
-    void this.surfaces.ready;
-    void this.loadEnvironment();
-    void loadArenaAssets(this.maxAnisotropy).then(props => {
+    this.backgroundLoads.push(this.surfaces.ready, this.loadEnvironment());
+    this.backgroundLoads.push(loadArenaAssets(this.maxAnisotropy).then(props => {
       setTextureQuality(props, this.quality ? this.maxAnisotropy : Math.min(4, this.maxAnisotropy));
       this.yardVenue.add(props);
       this.sharedObstacles.push(...(props.userData.colliders ?? []));
       if(this.selectedVenue==='the-yard')this.obstacles = [...this.sharedObstacles, ...venueObstacles('the-yard')];
       this.warmCloud();
-    }).catch(error => console.warn('Arena props unavailable; driving remains available.', error));
+    }).catch(error => console.warn('Arena props unavailable; driving remains available.', error)));
+    // loadCar queues the cast and scenery before `ready` resolves, so the list is complete here.
+    this.settled = this.ready.then(async () => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      await Promise.race([
+        Promise.allSettled(this.backgroundLoads),
+        new Promise<void>(resolve => { timer = setTimeout(resolve, SETTLE_CAP_MS); }),
+      ]);
+      clearTimeout(timer);
+      if (this.renderer.getContext().isContextLost()) return;
+      // Link every material now, so the first visible frames do not hitch.
+      await this.renderer.compileAsync(this.scene, this.camera).catch(() => {});
+    });
     this.resize();
   }
   /** Precompile the smoke pass for the current scene so Smoke & Mirrors starts without a stall. */
@@ -319,13 +348,22 @@ export class World {
     this.car.add(model);
     this.crowd.setQuality(this.quality);
     // Stream the remaining cast after the essential car/driver have arrived.
-    void this.loadCrowd();
-    void this.loadFriend();
-    void YardLife.load(this.maxAnisotropy).then(yard => { this.yard=yard;yard.root.visible=this.selectedVenue==='the-yard';this.scene.add(yard.root);setTextureQuality(yard.root,this.quality?this.maxAnisotropy:4);this.warmCloud(); })
-      .catch(error => console.warn('Neighbourhood unavailable.',error));
-    void this.loadYardCars();
-    void this.loadYardScenery();
-    void this.loadYardWalkers();
+    this.backgroundLoads.push(
+      this.loadCrowd(),
+      this.loadFriend(),
+      YardLife.load(this.maxAnisotropy).then(yard => {
+        this.yard=yard;
+        if(this.district)addApartments(this.district.root,yard.apartments);
+        yard.root.visible=this.selectedVenue==='the-yard';
+        this.scene.add(yard.root);
+        setTextureQuality(yard.root,this.quality?this.maxAnisotropy:4);
+        this.warmCloud();
+      })
+        .catch(error => console.warn('Neighbourhood unavailable.',error)),
+      this.loadYardCars(),
+      this.loadYardScenery(),
+      this.loadYardWalkers(),
+    );
   }
   /** Swap the Yard's stand-in houses and trees for real models. Any failure keeps the stand-ins. */
   private async loadYardScenery() {
@@ -337,6 +375,8 @@ export class World {
       console.warn(`${results.length - models.length} Yard scenery models unavailable; using the rest.`,
         results.flatMap(r => r.status === 'rejected' ? [r.reason] : []));
     if (this.renderer.getContext().isContextLost()) return;
+    this.sceneryModels=models;
+    this.district?.useScenery(districtTrees(models));
     const group = world.useScenery(models);
     if (!group) return;
     setTextureQuality(group, this.quality ? this.maxAnisotropy : 4);
@@ -349,6 +389,8 @@ export class World {
       if (this.renderer.getContext().isContextLost()) return;
       const people = splitCitizens(scene);
       if (!people.length) return;
+      this.citizens=people;
+      this.installMarketWalkers();
       this.yardWalkers = new YardWalkers(people);
       this.yardVenue.add(this.yardWalkers.root);
       setTextureQuality(this.yardWalkers.root, this.quality ? this.maxAnisotropy : 4);
@@ -369,6 +411,8 @@ export class World {
       console.warn(`${results.length - models.length} Yard car models unavailable; using the rest.`,
         results.flatMap(r => r.status === 'rejected' ? [r.reason] : []));
     if (this.renderer.getContext().isContextLost()) return;
+    this.trafficModels=models;
+    this.district?.useCarModels(this.districtCars());
     const group = world.useCarModels(models);
     if (!group) return;
     setTextureQuality(group, this.quality ? this.maxAnisotropy : 4);
@@ -419,7 +463,11 @@ export class World {
       try {
         const model = await loadModel(`people/${id}`, this.maxAnisotropy);
         this.crowd.addCharacter(id, model);
-        if(id===DRIVER_ID)this.crowd.addSecurity(model);
+        if(id===DRIVER_ID){
+          this.crowd.addSecurity(model);
+          this.crewSource=model;
+          this.installEventCrew();
+        }
         setTextureQuality(this.crowd.root, this.quality ? this.maxAnisotropy : Math.min(4, this.maxAnisotropy));
         this.crowd.setQuality(this.quality);
         this.warmCloud();
@@ -436,18 +484,44 @@ export class World {
       this.smoke.push({sprite,life:0,maxLife:1,vx:0,vz:0});
     }
   }
+  private districtCars(){
+    const local=new Set(['hiace-2013','hiace-h100','golf-mk1','hilux','lowpoly-wagon','corolla-e80','crafter','isuzu-elf']);
+    return this.trafficModels.filter(m=>m.id && local.has(m.id));
+  }
+  private installMarketWalkers(){
+    if(!this.district || !this.citizens.length || this.marketWalkers)return;
+    this.marketWalkers=new YardWalkers(this.citizens.slice(0,6),undefined,MARKET_BLOCKS,32);
+    this.district.root.add(this.marketWalkers.root);
+  }
+  private installEventCrew(){
+    if(!this.crewSource || !this.billsVenue || this.eventCrew)return;
+    this.eventCrew=new EventCrew(this.crewSource);
+    this.billsVenue.add(this.eventCrew.root);
+  }
   selectVenue(id: VenueId) {
     const sponsored=id==='bills-smoke';
     if(sponsored && !this.billsVenue) {
       const ground=groundTexture();
       ground.texture.anisotropy=this.quality?this.maxAnisotropy:4;
-      const root=buildBillsAndSmoke(this.surfaces,ground.texture);
+      paintRing(ground.ctx);
+      this.board=new LiveBoard();
+      const root=buildBillsAndSmoke(this.surfaces,ground.texture,undefined,this.board.map);
       this.batchArena(root);
+      // Add after static batching to keep instancing, visibility chunks and motion intact.
+      const layout=districtLayout();
+      this.district=new YardWorld({earth:this.earth,smoke:smokeTexture(),layout,yardField:false});
+      this.district.root.add(marketGround(layout.props));
+      if(this.yard)addApartments(this.district.root,this.yard.apartments);
+      this.district.root.name='Bill$ N Smoke / neighbourhood';
+      root.add(this.district.root);
+      if(this.sceneryModels.length)this.district.useScenery(districtTrees(this.sceneryModels));
+      if(this.trafficModels.length)this.district.useCarModels(this.districtCars());
+      this.installMarketWalkers();
       setTextureQuality(root,this.quality?this.maxAnisotropy:4);
       this.venueGrounds.set(id,ground);
-      this.billsVenue=root;this.scene.add(root);this.warmCloud();
+      this.billsVenue=root;this.installEventCrew();this.scene.add(root);this.warmCloud();
       void loadModel('old-tyre',this.maxAnisotropy).then(tyre=>{
-        replaceTyreFallback(root,tyre);
+        this.wallDetail=streamWallDetail(root,tyre);
         setTextureQuality(root,this.quality?this.maxAnisotropy:4);
         this.warmCloud();
       }).catch(error=>console.warn('Scanned tyres unavailable; fitted tyre walls remain visible.',error));
@@ -461,14 +535,14 @@ export class World {
     this.obstacles=[...(sponsored?[]:this.sharedObstacles),...venueObstacles(id)];
     this.crowd.setVenue(id);
     this.sun.target.position.set(0,0,0);
-    this.sunOffset.set(-35,sponsored?22:26,28);
+    this.sunOffset.set(-35,sponsored?14:26,28);
     this.sun.position.copy(this.sunOffset);
-    this.sun.color.set(sponsored?0xffd4a1:0xffebd2);
-    this.sun.intensity=sponsored?3.5:3.1;
+    this.sun.color.set(sponsored?0xffbc87:0xffebd2);
+    this.sun.intensity=sponsored?4.5:3.1;
     this.sky.material.uniforms.sunPosition.value.copy(this.sunOffset);
-    this.sky.material.uniforms.turbidity.value=sponsored?4.2:2.4;
+    this.sky.material.uniforms.turbidity.value=sponsored?6:2.4;
     this.scene.fog=new THREE.Fog(sponsored?0xc5ad98:0xb9c4ca,95,370);
-    this.scene.environmentIntensity=sponsored?.5:.65;
+    this.scene.environmentIntensity=sponsored?.68:.65;
     this.renderer.domElement.setAttribute('aria-label',`${venueById(id).name} — 3D spinning arena`);
     this.renderer.shadowMap.needsUpdate=true;
   }
@@ -504,6 +578,8 @@ export class World {
   reset() {
     for(const fall of this.falls)fall.reset();
     this.falls=[];this.failureStarted=false;
+    this.district?.reset();this.marketWalkers?.reset();
+    this.eventCrew?.reset();this.board?.update(0,0,1);
     this.vehicle?.reset(); this.driver?.reset(); this.friend?.reset(); this.yard?.reset(); this.yardWorld?.reset(); this.yardWalkers?.reset(); this.crowd.reset();
     this.smokeDebt=0; this.trackDebt=0;
     // Flush pending skid marks before a venue switch replaces this.ground.
@@ -523,6 +599,9 @@ export class World {
     this.elapsed+=dt;
     this.car.position.set(state.x,0,state.z); this.car.rotation.y=state.yaw;
     if(this.selectedVenue==='bills-smoke'){
+      this.board?.update(state.time,state.score,state.combo);
+      this.district?.update(dt);this.marketWalkers?.update(dt);
+      this.eventCrew?.update(dt,state);
       this.sun.target.position.set(state.x,0,state.z);
       this.sun.position.copy(this.sun.target.position).add(this.sunOffset);
     }
@@ -580,14 +659,23 @@ export class World {
     }
     const width=this.viewWidth, height=this.viewHeight;
     if(menu) {
-      const angle=0.67+(reducedMotion?0:Math.sin(this.elapsed*.08)*.11);
+      const angle=this.selectedVenue==='bills-smoke'
+        ? .29+(reducedMotion?0:Math.sin(this.elapsed*.08)*.06)
+        : .67+(reducedMotion?0:Math.sin(this.elapsed*.08)*.11);
       const narrow=width<760;
       this.camera.setViewOffset(width,height,0,narrow?-height*.12:-height*.06,width,height);
       this.desired.set(Math.sin(angle)*9.8,2.3,Math.cos(angle)*9.8);
       this.frameTarget.set(0,.78,0);
     } else {
       this.camera.clearViewOffset();
-      if(this.cameraMode===0) {
+      // Show the broadcast skyline across the open apron, then lift the camera
+      // to keep tyres and staff visible when threading the infield passages.
+      const stadium=this.selectedVenue==='bills-smoke' && this.cameraMode===0;
+      const open=stadium?THREE.MathUtils.smoothstep(
+        solidClearance(state,state.footprint,state.obstacles,state.boundary),3,15):0;
+      if(stadium){
+        this.desired.set(state.x+4.2,7.8-open*3.8,state.z+12.2);
+      } else if(this.cameraMode===0) {
         // Stable arena-side follow view keeps doughnuts readable without camera whiplash.
         this.desired.set(state.x+8.2,6.5,state.z+10.5);
       } else if(this.cameraMode===1) {
@@ -595,7 +683,7 @@ export class World {
         this.desired.set(state.x-Math.sin(state.yaw)*7.8,3.3,state.z-Math.cos(state.yaw)*7.8);
       } else this.desired.set(state.x+.01,29,state.z+7);
       const anticipation=reducedMotion?0:.16;
-      this.frameTarget.set(state.x+state.vx*anticipation,.6,state.z+state.vz*anticipation);
+      this.frameTarget.set(state.x+state.vx*anticipation,.6+open*1.03,state.z+state.vz*anticipation);
       if(state.special.active && state.special.index===4) {
         const yaw=state.yaw;
         this.desired.set(state.x-Math.cos(yaw)*9+Math.sin(yaw)*8,5,state.z+Math.sin(yaw)*9+Math.cos(yaw)*8);
@@ -610,13 +698,15 @@ export class World {
     }
     const speedLens=!menu&&!reducedMotion&&!state.failure.active&&
       !(state.special.active&&state.special.index===4)&&this.cameraMode!==2;
-    const targetFov=42+(speedLens?THREE.MathUtils.smoothstep(state.speed,3,24)*10:0);
+    const wide=this.selectedVenue==='bills-smoke' && !menu && this.cameraMode===0;
+    const targetFov=(wide?47:42)+(speedLens?THREE.MathUtils.smoothstep(state.speed,3,24)*10:0);
     const nextFov=THREE.MathUtils.lerp(this.camera.fov,targetFov,1-Math.exp(-dt*3));
     if(Math.abs(nextFov-this.camera.fov)>.001){this.camera.fov=nextFov;this.camera.updateProjectionMatrix();}
     if(this.elapsed<0.1) {this.camera.position.copy(this.desired);this.look.copy(this.frameTarget);}
     this.camera.position.lerp(this.desired,1-Math.exp(-dt*(menu?3:4)));
     this.look.lerp(this.frameTarget,1-Math.exp(-dt*7));
     this.camera.lookAt(this.look);
+    if(this.selectedVenue==='bills-smoke')this.wallDetail?.(this.camera.position,this.quality);
     this.burnoutCloud.render(this.renderer,this.scene,this.camera,state,this.quality);
   }
 }

@@ -307,7 +307,7 @@ function prop(b: Baker, p: Prop, rand: () => number, scenery: Scenery) {
       b.add(SHAPE.box, shade(p.colour, .75), at, 0, 1, .48, .62, 1.8, .03);
       return;
     case 'car': car(b, at, p.colour, p.variant === 1); return;
-    case 'tree': plant(scenery, at, 0, 0, p.colour, p.variant === 1); return;
+    case 'tree': plant(scenery, at, 0, 0, p.colour, p.variant === 1, p.scale); return;
   }
 }
 
@@ -333,7 +333,7 @@ function powerLine(bakerAt: (x: number, z: number) => Baker, line: PowerLine) {
 }
 
 /** Ring road, gate footpaths, the dusty pitch, landmarks and the mine dumps. */
-function landmarks(bakerAt: (x: number, z: number) => Baker, layout: YardLayout) {
+function landmarks(bakerAt: (x: number, z: number) => Baker, layout: YardLayout, yardField: boolean) {
   const event = bakerAt(0, 0), ring = (inner: number, outer: number, y: number, hex: number) =>
     event.add(template(new THREE.RingGeometry(inner, outer, 160, 1).rotateX(-Math.PI / 2)), hex, IDENTITY, 0, y, 0);
   const { radius, width } = RING_ROAD;
@@ -343,14 +343,16 @@ function landmarks(bakerAt: (x: number, z: number) => Baker, layout: YardLayout)
     const a = i / 120 * TAU;
     event.add(SHAPE.box, 0xd8d2bf, IDENTITY, Math.sin(a) * radius, .025, Math.cos(a) * radius, .14, .02, 2.2, a + Math.PI / 2);
   }
-  for (const g of GATE_ANGLES) event.add(SHAPE.box, 0x9a8b70, IDENTITY, Math.sin(g) * 73.5, -.012, Math.cos(g) * 73.5, 3.6, .04, 66, g);
-  const pitch = bakerAt(PITCH.x, PITCH.z);
-  pitch.add(SHAPE.box, 0xa08766, IDENTITY, PITCH.x, -.012, PITCH.z, PITCH.width, .04, PITCH.length);
-  pitch.add(SHAPE.box, 0xd8d2c0, IDENTITY, PITCH.x, .01, PITCH.z, .12, .01, PITCH.length);
-  for (const s of [-1, 1]) {
-    const x = PITCH.x + s * PITCH.width / 2;
-    for (const z of [-3.5, 3.5]) pitch.add(SHAPE.box, 0xeeeeea, IDENTITY, x, 1.1, PITCH.z + z, .1, 2.2, .1);
-    pitch.add(SHAPE.box, 0xeeeeea, IDENTITY, x, 2.2, PITCH.z, .1, .1, 7.1);
+  if (yardField) {
+    for (const g of GATE_ANGLES) event.add(SHAPE.box, 0x9a8b70, IDENTITY, Math.sin(g) * 73.5, -.012, Math.cos(g) * 73.5, 3.6, .04, 66, g);
+    const pitch = bakerAt(PITCH.x, PITCH.z);
+    pitch.add(SHAPE.box, 0xa08766, IDENTITY, PITCH.x, -.012, PITCH.z, PITCH.width, .04, PITCH.length);
+    pitch.add(SHAPE.box, 0xd8d2c0, IDENTITY, PITCH.x, .01, PITCH.z, .12, .01, PITCH.length);
+    for (const s of [-1, 1]) {
+      const x = PITCH.x + s * PITCH.width / 2;
+      for (const z of [-3.5, 3.5]) pitch.add(SHAPE.box, 0xeeeeea, IDENTITY, x, 1.1, PITCH.z + z, .1, 2.2, .1);
+      pitch.add(SHAPE.box, 0xeeeeea, IDENTITY, x, 2.2, PITCH.z, .1, .1, 7.1);
+    }
   }
   const mast = bakerAt(CELL_MAST.x, CELL_MAST.z);
   mast.add(SHAPE.dump, 0x9a9d9e, IDENTITY, CELL_MAST.x, 15, CELL_MAST.z, 1.6, 30, 1.6);
@@ -400,7 +402,7 @@ export function paintYardEarth(pixels = 1024) {
   return texture;
 }
 
-export interface YardWorldOptions { earth?: THREE.Texture; smoke?: THREE.Texture; layout?: YardLayout }
+export interface YardWorldOptions { earth?: THREE.Texture; smoke?: THREE.Texture; layout?: YardLayout; yardField?: boolean }
 /** Real house and tree models (public/assets/models/yard-scenery/<id>.glb), built by scripts/build-yard-scenery.mjs
  *  (houses, acacia) and scripts/build-yard-trees.mjs (textured broadleaf trees). */
 export const YARD_SCENERY_MODELS = [
@@ -474,7 +476,7 @@ export class YardWorld {
   private dummy = new THREE.Object3D();
   private time = 0;
 
-  constructor({ earth, smoke, layout = YARD }: YardWorldOptions = {}) {
+  constructor({ earth, smoke, layout = YARD, yardField = true }: YardWorldOptions = {}) {
     this.root.name = 'Lived-in Yard';
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(EARTH_SIZE, EARTH_SIZE),
       new THREE.MeshStandardMaterial({ map: earth ?? null, color: earth ? 0xffffff : 0x776c55, roughness: .98 }));
@@ -492,7 +494,7 @@ export class YardWorld {
       return baker;
     };
     const rand = seeded(4242);
-    landmarks(bakerAt, layout);
+    landmarks(bakerAt, layout, yardField);
     for (const s of layout.streets) bakerAt(s.x, s.z).add(SHAPE.box, s.tar ? TAR : GRAVEL, IDENTITY,
       s.x, s.tar ? -.005 : -.01, s.z, TOWN.street, .05, s.length, s.yaw);
     // Parked cars bake separately: the boxes stand in until the real car models load.

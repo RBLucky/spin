@@ -1,14 +1,14 @@
 import * as THREE from 'three';
-import { BILLS_PERIMETER, BILLS_TYRE_WALLS } from './venue-layout.ts';
+import { BILLS_PERIMETER, BILLS_TYRE_WALLS, POST_WALLS } from './venue-layout.ts';
 
 /** Shared placements for immediate fallback and the streamed, instanced scanned tyre. */
 export function tyrePlacements() {
   const placements: THREE.Matrix4[] = [], dummy=new THREE.Object3D();
-  for(const wall of [...BILLS_PERIMETER,...BILLS_TYRE_WALLS]){
+  for(const wall of [...BILLS_PERIMETER,...BILLS_TYRE_WALLS,...POST_WALLS]){
     const length=wall.halfLength*2,diameter=wall.halfWidth*2;
-    const count=Math.max(2,Math.ceil(length/diameter));
+    const count=Math.max(1,Math.ceil(length/diameter-1e-6));
     for(let i=0;i<count;i++)for(let level=0;level<3;level++){
-      const along=-wall.halfLength+wall.halfWidth+i*(length-diameter)/(count-1);
+      const along=-wall.halfLength+wall.halfWidth+i*(length-diameter)/Math.max(1,count-1);
       dummy.position.set(wall.x+Math.sin(wall.yaw)*along,.175+level*.35,wall.z+Math.cos(wall.yaw)*along);
       dummy.rotation.set(0,wall.yaw+level*.7+(i%3)*.23,0);
       dummy.scale.set(1,1,1);dummy.updateMatrix();placements.push(dummy.matrix.clone());
@@ -51,4 +51,36 @@ export function replaceTyreFallback(root:THREE.Object3D,source:THREE.Object3D) {
   if(!group.children.length)return;
   wallRoot.add(group);
   if(fallback){fallback.removeFromParent();fallback.geometry.dispose();(fallback.material as THREE.Material).dispose();}
+}
+
+/** Retain the measured positions while limiting expensive scan geometry to nearby stacks. */
+export function streamWallDetail(root:THREE.Object3D,source:THREE.Object3D){
+  const fallback=root.getObjectByName('Tyre wall fallback') as THREE.InstancedMesh;
+  const parent=fallback.parent!;
+  fallback.removeFromParent();
+  replaceTyreFallback(root,source);
+  parent.add(fallback);
+  const scans:THREE.InstancedMesh[]=[];
+  parent.getObjectByName('Scanned tyre walls')?.traverse(o=>{
+    if(o instanceof THREE.InstancedMesh)scans.push(o);
+  });
+  const placements=tyrePlacements(),last=new THREE.Vector3(Infinity,0,0);
+  let previousRadius=0;
+  return (camera:THREE.Vector3,high:boolean)=>{
+    if(!scans.length)return;
+    const radius=high?25:13;
+    if(radius===previousRadius && last.distanceToSquared(camera)<4)return;
+    previousRadius=radius;
+    last.copy(camera);
+    let near=0,far=0;
+    for(const matrix of placements){
+      const m=matrix.elements;
+      if((camera.x-m[12])**2+(camera.z-m[14])**2<radius**2){
+        for(const mesh of scans)mesh.setMatrixAt(near,matrix);
+        near++;
+      }else fallback.setMatrixAt(far++,matrix);
+    }
+    fallback.count=far;fallback.instanceMatrix.needsUpdate=true;
+    for(const mesh of scans){mesh.count=near;mesh.instanceMatrix.needsUpdate=true;}
+  };
 }

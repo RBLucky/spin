@@ -54,11 +54,11 @@ export class YardWalkers {
   private dummy = new THREE.Object3D();
 
   /** `people`: one object per person, nose on +Z and feet at y = 0. */
-  constructor(people: THREE.Object3D[], layout: YardLayout = YARD) {
+  constructor(people: THREE.Object3D[], layout: YardLayout = YARD, blocks = walkBlocks(layout), count: number = WALK.count) {
     this.root.name = 'Yard pedestrians';
-    const blocks = walkBlocks(layout), rand = seeded(5150);
+    const rand = seeded(5150);
     if (!people.length || !blocks.length) return;
-    for (let i = 0; i < WALK.count; i++) {
+    for (let i = 0; i < count; i++) {
       const b = blocks[Math.floor(rand() * blocks.length)];
       this.walkers.push({ cx: b.x, cz: b.z, direction: rand() < .5 ? 1 : -1, speed: WALK.slow + rand() * (WALK.fast - WALK.slow),
         scale: .92 + rand() * .08, start: rand() * LOOP, s: 0, person: i % people.length, index: Math.floor(i / people.length) });

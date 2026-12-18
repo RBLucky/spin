@@ -31,7 +31,7 @@ export class CrowdLife {
     if(p.spot)return {x:p.spot.x,z:p.spot.z,yaw:p.spot.yaw};
     return {x:Math.sin(p.angle)*p.radius,z:Math.cos(p.angle)*p.radius,yaw:p.angle+Math.PI};
   }
-  elevation(p:Spectator) { return this.sponsored?0:p.y; }
+  elevation(p:Spectator) { return this.sponsored?billsSpectator(p.id,CROWD_COUNT).y:p.y; }
   incidentPosition(g:GateIncident,guard=false) {
     let radius=guard?g.guardRadius:g.radius;
     if(this.sponsored){

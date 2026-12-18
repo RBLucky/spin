@@ -33,3 +33,5 @@ dialog{color:var(--paper);background:#0c0d10;border:1px solid #eeeeed;width:min(
 @media(max-height:500px){#menu-panel{justify-content:flex-start}.launch-key{display:none}.menu-footer{font-size:8px}#hud .coach,#link-panel{display:none}.perch-panel{top:60px}#trick{top:75px;max-width:45%}#lesson{top:48px;margin-top:0;width:42%;left:38%;padding:10px}#lesson small{display:none}#lesson strong{font-size:23px}#lesson p{font-size:10px}#touch-controls{bottom:86px}#touch-controls button{height:40px;width:44px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 body.reduced-motion *,body.reduced-motion *:before,body.reduced-motion *:after{animation:none!important;transition:none!important}
+/* The 3D world and cover art stay hidden until World.settled, then appear once instead of popping in piece by piece. */
+#world,.cover-fragments{opacity:0;transition:opacity .9s ease-out}.world-ready #world,.world-ready .cover-fragments{opacity:1}

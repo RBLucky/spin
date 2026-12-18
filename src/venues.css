@@ -7,16 +7,16 @@
 #venue-sponsor{display:block;font-size:8px;letter-spacing:.03em;color:var(--blue)}
 #story-open{background:none;border:0;border-bottom:1px solid #ffffff40;font-size:9px;padding:7px 0;margin-top:4px}
 #story-open:hover{color:var(--blue)}
-#story-dialog{width:min(690px,calc(100% - 32px));border-color:#d6ef78;box-shadow:8px 8px #37243d}
-#story-dialog h2{color:#d6ef78;font-size:64px}
+#story-dialog{width:min(690px,calc(100% - 32px));border-color:#ffbd57;box-shadow:8px 8px #171827}
+#story-dialog h2{color:#ffbd57;font-size:64px}
 #story-dialog .story-lead{font-size:16px;color:var(--paper)}
-.story-brand{padding:18px;border-left:3px solid #d6ef78;background:#37243d;margin:20px 0}
-.story-brand strong{font:40px/1 var(--display);color:#d6ef78}
+.story-brand{padding:18px;border-left:3px solid #ffbd57;background:#171827;margin:20px 0}
+.story-brand strong{display:flex;align-items:center;gap:12px;font:italic 1000 clamp(23px,6vw,34px)/1 "Arial Black",Arial,sans-serif;letter-spacing:-2px;color:#ef1539;-webkit-text-stroke:2px #fff3dc;paint-order:stroke fill}
 .story-brand p{margin-bottom:0}
 .story-track{border-top:1px solid var(--line);padding:14px 0;color:var(--muted);font-size:10px}
 .story-track b{display:block;font:28px var(--display);color:var(--paper)}
 .timer-block>#run-status{display:block;max-width:180px;white-space:nowrap;color:var(--blue);margin-top:3px}
-body[data-venue="bills-smoke"]{--blue:#d6ef78}
+body[data-venue="bills-smoke"]{--blue:#ffbd57}
 @media(min-width:1051px) and (min-height:760px){
   .venue-picker{position:absolute;left:28px;top:95px;width:245px;text-align:left}
   #venue-select{font-size:23px}
@@ -35,3 +35,5 @@ body[data-venue="bills-smoke"]{--blue:#d6ef78}
   .timer-block>#run-status{font-size:7px;max-width:130px}
   #story-dialog h2{font-size:48px}
 }
+
+.story-brand svg{width:clamp(58px,12vw,96px);height:auto;flex-shrink:0}

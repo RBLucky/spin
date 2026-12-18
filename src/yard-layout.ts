@@ -36,7 +36,7 @@ export interface Plot {
 /** A street segment; yaw 0 runs along Z. */
 export interface Street { x: number; z: number; length: number; yaw: number; tar: boolean }
 export type PropKind = 'gazebo' | 'braai' | 'speakers' | 'loo' | 'car' | 'tree';
-export interface Prop { kind: PropKind; x: number; z: number; yaw: number; r: number; colour: number; variant: number }
+export interface Prop { kind: PropKind; x: number; z: number; yaw: number; r: number; colour: number; variant: number; scale?: number }
 export interface YardSpot { kind: 'stand' | 'mingle'; x: number; z: number; y: number; yaw: number }
 export interface PowerLine { poles: { x: number; z: number }[]; closed: boolean }
 export interface Mesa { x: number; z: number; radius: number; height: number }

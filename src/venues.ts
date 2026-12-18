@@ -18,8 +18,8 @@ export const VENUES: readonly Venue[] = [
   {
     id:'bills-smoke', name:'Bill$ N Smoke', label:'02 / BILL$ N SMOKE',
     tagline:'Big show. Small print.',
-    description:'Good cars. Familiar surnames. MadBull has reserved the best view. The rest of us brought folding chairs.',
-    sponsor:'PRESENTED BY MADBULL / BABY FOOD. BIG MONEY.', accent:'#d6ef78',
+    description:'Four camera and flag posts. A wall of screens. MadBull owns the best seats and the replay rights.',
+    sponsor:'PRESENTED BY MADBULL / BABY FOOD. BIG MONEY.', accent:'#ffbd57',
     obstacles:BILLS_OBSTACLES.map(o=>({...o})), boundary:BILLS_BOUNDARY,
   },
 ];
